@@ -2,6 +2,8 @@ import { z } from "zod";
 import { ApiError } from "./api-error";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
+/** The CDN answers for an hour, then refreshes in the background for up to a day. */
+const SHARED = { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" };
 
 function assertSameOrigin(request: Request) {
   if (request.method === "GET" || request.method === "HEAD") return;
@@ -12,13 +14,20 @@ function assertSameOrigin(request: Request) {
   }
 }
 
+type Handler<Context> = (request: Request, context: Context) => Promise<unknown>;
+
 /** Wraps a route handler: same-origin check, JSON output and consistent errors. */
-export function api<Context>(handler: (request: Request, context: Context) => Promise<unknown>) {
+export const api = <Context>(handler: Handler<Context>) => wrap(handler, NO_STORE);
+
+/** For answers that are the same for every visitor. Never use it with user data. */
+export const publicApi = <Context>(handler: Handler<Context>) => wrap(handler, SHARED);
+
+function wrap<Context>(handler: Handler<Context>, headers: Record<string, string>) {
   return async (request: Request, context: Context): Promise<Response> => {
     try {
       assertSameOrigin(request);
       const body = await handler(request, context);
-      return Response.json(body ?? { ok: true }, { headers: NO_STORE });
+      return Response.json(body ?? { ok: true }, { headers });
     } catch (error) {
       if (error instanceof ApiError) {
         return Response.json(

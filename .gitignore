@@ -28,3 +28,7 @@ tools/mock-player/media/
 .vscode/
 .idea/
 .DS_Store
+
+# Written by `next dev`
+AGENTS.md
+CLAUDE.md

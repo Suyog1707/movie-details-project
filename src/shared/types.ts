@@ -5,3 +5,48 @@ export type PublicUser = {
   bio: string;
   isAdmin: boolean;
 };
+
+export type MediaType = "movie" | "tv";
+
+/** What a poster card needs. */
+export type MediaCard = {
+  id: number;
+  type: MediaType;
+  title: string;
+  year: string;
+  overview: string;
+  poster: string | null;
+  backdrop: string | null;
+  rating: number;
+  genreIds: number[];
+};
+
+export type Genre = { id: number; name: string };
+export type Person = { id: number; name: string; role: string; photo: string | null };
+export type Provider = { id: number; name: string; logo: string | null };
+export type SeasonSummary = { number: number; name: string; episodeCount: number };
+export type Episode = {
+  number: number;
+  name: string;
+  overview: string;
+  still: string | null;
+  airDate: string | null;
+  runtime: number | null;
+};
+
+export type TitleDetails = MediaCard & {
+  tagline: string;
+  logo: string | null;
+  runtime: number | null;
+  releaseDate: string | null;
+  genres: Genre[];
+  languages: string[];
+  cast: Person[];
+  crew: Person[];
+  trailerKey: string | null;
+  providers: { stream: Provider[]; rent: Provider[]; buy: Provider[] };
+  seasons: SeasonSummary[];
+  recommendations: MediaCard[];
+};
+
+export type MediaPage = { items: MediaCard[]; page: number; totalPages: number };

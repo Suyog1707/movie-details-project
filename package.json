@@ -12,7 +12,8 @@
     "start": "next start -p 3200",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src realtime tools tests",
-    "test": "vitest run"
+    "test": "vitest run",
+    "mock:tmdb": "tsx tools/mock-tmdb/server.ts"
   },
   "dependencies": {
     "@socket.io/redis-adapter": "^8.3.0",

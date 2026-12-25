@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { PiMagnifyingGlassBold } from "react-icons/pi";
 import { AccountMenu } from "./account-menu";
 import { MAIN_LINKS } from "./links";
 import { Logo } from "./logo";
@@ -27,6 +28,14 @@ export function SiteHeader() {
             );
           })}
         </nav>
+        <Link
+          href="/search"
+          aria-label="Search"
+          aria-current={pathname === "/search" ? "page" : undefined}
+          className="grid size-11 shrink-0 place-items-center rounded-full text-xl text-ink-soft transition-colors hover:bg-white/10 hover:text-ink aria-[current=page]:text-ink"
+        >
+          <PiMagnifyingGlassBold aria-hidden />
+        </Link>
         <AccountMenu />
       </div>
     </header>
