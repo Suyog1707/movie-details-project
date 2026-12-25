@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   description: "Discover movies and shows, and watch them together in sync.",
 };
 
-export const viewport: Viewport = { themeColor: "#101012" };
+export const viewport: Viewport = { themeColor: "#101012", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

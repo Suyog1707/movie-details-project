@@ -16,7 +16,8 @@ export function PartyChat({
   userId: string;
   send: (text: string) => Promise<unknown>;
 }) {
-  const list = useRef<HTMLOListElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const atBottom = useRef(true);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
@@ -31,6 +32,7 @@ export function PartyChat({
     const message = text.trim();
     if (!message) return;
     setText("");
+    input.current?.focus();
     setError("");
     atBottom.current = true;
     try {
@@ -46,7 +48,7 @@ export function PartyChat({
       <h2 id="party-chat" className="font-semibold">
         Chat
       </h2>
-      <ol
+      <div
         ref={list}
         role="log"
         aria-label="Messages"
@@ -54,23 +56,26 @@ export function PartyChat({
         onScroll={({ currentTarget: box }) => {
           atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
         }}
-        className="mt-3 grid h-72 content-start gap-3 overflow-y-auto rounded-lg"
+        className="mt-3 h-72 overflow-y-auto rounded-lg"
       >
-        {messages.length === 0 && <li className="text-sm text-ink-mute">No messages yet.</li>}
-        {messages.map((message) => (
-          <li key={message.id} className="text-sm">
-            <p className="flex items-baseline gap-2">
-              <span className="truncate font-semibold">{message.author.id === userId ? "You" : message.author.name}</span>
-              <time dateTime={new Date(message.at).toISOString()} className="shrink-0 text-xs text-ink-mute tabular-nums">
-                {time.format(message.at)}
-              </time>
-            </p>
-            <p className="mt-0.5 break-words whitespace-pre-wrap text-ink-soft">{message.text}</p>
-          </li>
-        ))}
-      </ol>
+        <ol className="grid gap-3">
+          {messages.length === 0 && <li className="text-sm text-ink-mute">No messages yet.</li>}
+          {messages.map((message) => (
+            <li key={message.id} className="text-sm">
+              <p className="flex items-baseline gap-2">
+                <span className="truncate font-semibold">{message.author.id === userId ? "You" : message.author.name}</span>
+                <time dateTime={new Date(message.at).toISOString()} className="shrink-0 text-xs text-ink-mute tabular-nums">
+                  {time.format(message.at)}
+                </time>
+              </p>
+              <p className="mt-0.5 break-words whitespace-pre-wrap text-ink-soft">{message.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
       <form onSubmit={submit} className="mt-3 flex gap-2">
         <input
+          ref={input}
           aria-label="Message"
           placeholder="Write a message"
           autoComplete="off"

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { PiCheckBold, PiCopyBold, PiPauseFill } from "react-icons/pi";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -63,9 +64,11 @@ function OpenRoom({
 }) {
   const { view, season, episode, hostId, members, messages, online } = room;
   const save = useSaveProgress({ type: info.type, id: info.mediaId, season, episode });
+  const router = useRouter();
   const [error, setError] = useState("");
   const isHost = hostId === userId;
   const host = members.find((member) => member.id === hostId)?.name ?? "the host";
+  const hostAway = online && !members.some((member) => member.id === hostId);
   const label = episodeLabel(season, episode);
 
   function onEvent(event: PlayerEvent) {
@@ -79,55 +82,60 @@ function OpenRoom({
   };
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 pb-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8 lg:pr-[clamp(1rem,4vw,3.5rem)]">
-      <div className="min-w-0">
-        <div className="relative aspect-video w-full overflow-hidden bg-black lg:rounded-r-panel">
-          {view.frame ? (
-            <PlayerFrame
-              key={view.frame.id}
-              ref={player}
-              src={view.frame.src}
-              title={`${info.title} ${label}`.trim()}
-              onEvent={onEvent}
-              onReady={connection.onPlayerReady}
-            />
-          ) : (
-            <div className="grid size-full place-content-center justify-items-center gap-3 p-6 text-center">
-              <PiPauseFill aria-hidden className="text-5xl text-ink-mute" />
-              <p className="text-lg font-semibold">Host paused</p>
-              <p className="text-sm text-ink-soft">The video comes back when {host} plays it.</p>
-            </div>
-          )}
-        </div>
-        <div className="page-x mt-4 lg:pr-0">
-          <Status status={view.status} online={online} host={host} />
-          <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="text-2xl font-bold tracking-tight">{info.title}</h1>
-              {label && <p className="mt-1 text-ink-soft">{label}</p>}
-              <p className="mt-1 text-sm text-ink-mute">{info.isPublic ? "Public party" : "Private party"}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <CopyInvite code={info.code} />
-              <ButtonLink href="/party" variant="quiet">
-                Leave
-              </ButtonLink>
-              {isHost && (
+    <div className="flex flex-col gap-y-4 pb-10 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:pr-[clamp(1rem,4vw,3.5rem)]">
+      {/* On an upright phone the video stays in view while you chat. */}
+      <div className="relative z-10 aspect-video w-full overflow-hidden bg-black max-lg:portrait:sticky max-lg:portrait:top-17 lg:rounded-r-panel">
+        {view.frame ? (
+          <PlayerFrame
+            key={view.frame.id}
+            ref={player}
+            src={view.frame.src}
+            title={`${info.title} ${label}`.trim()}
+            onEvent={onEvent}
+            onReady={connection.onPlayerReady}
+          />
+        ) : (
+          <div className="grid size-full place-content-center justify-items-center gap-3 p-6 text-center">
+            <PiPauseFill aria-hidden className="text-5xl text-ink-mute" />
+            <p className="text-lg font-semibold">{hostAway ? "The host is away" : "Host paused"}</p>
+            <p className="text-sm text-ink-soft">The video comes back when {host} plays it.</p>
+          </div>
+        )}
+      </div>
+      <div className="page-x min-w-0 lg:pr-0">
+        <Status status={view.status} online={online} host={host} hostAway={hostAway} />
+        <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold tracking-tight">{info.title}</h1>
+            {label && <p className="mt-1 text-ink-soft">{label}</p>}
+            <p className="mt-1 text-sm text-ink-mute">{info.isPublic ? "Public party" : "Private party"}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <CopyInvite code={info.code} />
+            {isHost ? (
+              <>
+                <ConfirmButton variant="quiet" question="Leave everyone waiting?" onConfirm={() => router.push("/party")}>
+                  Leave
+                </ConfirmButton>
                 <ConfirmButton variant="danger" question="End for everyone?" onConfirm={() => act(connection.end())}>
                   End party
                 </ConfirmButton>
-              )}
-            </div>
-          </div>
-          {isHost && season && episode && (
-            <EpisodePicker info={info} season={season} episode={episode} onPick={connection.changeEpisode} />
-          )}
-          <div className="mt-4">
-            <FormMessage>{error}</FormMessage>
+              </>
+            ) : (
+              <ButtonLink href="/party" variant="quiet">
+                Leave
+              </ButtonLink>
+            )}
           </div>
         </div>
+        {isHost && season && episode && (
+          <EpisodePicker info={info} season={season} episode={episode} onPick={connection.changeEpisode} />
+        )}
+        <div className="mt-4">
+          <FormMessage>{error}</FormMessage>
+        </div>
       </div>
-      <aside className="page-x grid min-w-0 content-start gap-6 lg:px-0 lg:pt-4">
+      <aside className="page-x grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:px-0 lg:pt-4">
         <PartyMembers
           members={members}
           hostId={hostId}
@@ -141,7 +149,17 @@ function OpenRoom({
   );
 }
 
-function Status({ status, online, host }: { status: SyncStatus; online: boolean; host: string }) {
+function Status({
+  status,
+  online,
+  host,
+  hostAway,
+}: {
+  status: SyncStatus;
+  online: boolean;
+  host: string;
+  hostAway: boolean;
+}) {
   const texts: Record<SyncStatus, string> = {
     host: "You're the host. Everyone follows your video.",
     "in-sync": `Playing together with ${host}`,
@@ -149,11 +167,12 @@ function Status({ status, online, host }: { status: SyncStatus; online: boolean;
     "host-paused": "Host paused",
     "press-play": "Your browser is waiting. Press play in the video to start.",
   };
-  const live = online && (status === "host" || status === "in-sync");
+  const away = "The host is away. The party ends if they don't come back within 10 minutes.";
+  const live = online && !hostAway && (status === "host" || status === "in-sync");
   return (
     <p role="status" className="flex items-center gap-2.5 text-sm font-medium">
       <span aria-hidden className={`size-2 shrink-0 rounded-full ${live ? "bg-success" : "bg-rating"}`} />
-      {online ? texts[status] : "Connection lost. Reconnecting."}
+      {!online ? "Connection lost. Reconnecting." : hostAway ? away : texts[status]}
     </p>
   );
 }
@@ -198,8 +217,11 @@ function Closed({ reason, error, rejoin }: { reason?: CloseReason; error?: strin
   };
   const { title, text } = reason ? texts[reason] : { title: "We couldn't open this party", text: error ?? "" };
   const canReturn = !reason || reason === "other-tab";
+  const box = useRef<HTMLDivElement>(null);
+  // The room this replaces held the focus, so screen readers would miss the news.
+  useEffect(() => box.current?.focus(), []);
   return (
-    <div className="page-x py-12">
+    <div ref={box} tabIndex={-1} className="page-x py-12 outline-none">
       <EmptyState
         title={title}
         action={

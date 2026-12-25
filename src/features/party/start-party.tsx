@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { PiUsersThreeFill } from "react-icons/pi";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/field";
@@ -22,10 +22,16 @@ export function StartParty({ media, title }: { media: PlayableMedia; title: stri
   const router = useRouter();
   const pathname = usePathname();
   const panel = useId();
+  const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+
+  // On a short screen the form would open below the edge.
+  useEffect(() => {
+    if (open) box.current?.scrollIntoView({ block: "nearest" });
+  }, [open]);
 
   async function create() {
     setPending(true);
@@ -50,7 +56,7 @@ export function StartParty({ media, title }: { media: PlayableMedia; title: stri
       >
         <PiUsersThreeFill aria-hidden className="text-lg" /> Watch party
       </Button>
-      <div id={panel} hidden={!open} className="order-last w-full">
+      <div ref={box} id={panel} hidden={!open} className="order-last w-full scroll-mb-24">
         <form
           className="mt-1 grid max-w-md animate-enter gap-4 rounded-panel bg-surface p-5"
           onSubmit={(event) => {

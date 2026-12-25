@@ -82,7 +82,7 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
         </div>
 
         {slides.length > 1 && (
-          <div className="absolute top-3 right-3 flex items-center rounded-full bg-canvas/60 pl-3 backdrop-blur-md sm:top-5 sm:right-5">
+          <div className="absolute top-3 right-3 flex items-center rounded-full bg-canvas/60 backdrop-blur-md sm:pl-3 sm:top-5 sm:right-5">
             {slides.map((item, index) => (
               <button
                 key={`${item.type}-${item.id}`}
@@ -90,7 +90,7 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
                 aria-label={`Show ${item.title}`}
                 aria-current={index === current ? "true" : undefined}
                 onClick={() => setCurrent(index)}
-                className="grid h-11 w-7 place-items-center"
+                className="hidden h-11 w-7 place-items-center sm:grid"
               >
                 <span className={`h-1 rounded-full transition-colors ${index === current ? "w-6 bg-ink" : "w-3 bg-ink/40"}`} />
               </button>

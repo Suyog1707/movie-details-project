@@ -1,16 +1,28 @@
 import type { IconType } from "react-icons";
-import { PiBookmarkSimple, PiClockCounterClockwise, PiFilmSlate, PiUserCircle } from "react-icons/pi";
+import {
+  PiBookmarkSimple, PiClockCounterClockwise, PiFilmSlate, PiFilmStrip, PiHouse, PiMagnifyingGlass,
+  PiTelevisionSimple, PiUserCircle, PiUsersThree,
+} from "react-icons/pi";
 
-export const MAIN_LINKS: { href: string; label: string }[] = [
-  { href: "/", label: "Home" },
-  { href: "/browse/movie", label: "Movies" },
-  { href: "/browse/tv", label: "Shows" },
-  { href: "/party", label: "Party" },
+type NavLink = { href: string; label: string; Icon: IconType };
+
+export const MAIN_LINKS: NavLink[] = [
+  { href: "/", label: "Home", Icon: PiHouse },
+  { href: "/browse/movie", label: "Movies", Icon: PiFilmStrip },
+  { href: "/browse/tv", label: "Shows", Icon: PiTelevisionSimple },
+  { href: "/party", label: "Party", Icon: PiUsersThree },
 ];
 
-export const ACCOUNT_LINKS: { href: string; label: string; Icon: IconType; adminOnly?: boolean }[] = [
+/** An icon in the header on wide screens, and the last tab on phones. */
+export const SEARCH_LINK: NavLink = { href: "/search", label: "Search", Icon: PiMagnifyingGlass };
+
+export const ACCOUNT_LINKS: (NavLink & { adminOnly?: boolean })[] = [
   { href: "/watchlist", label: "Watchlist", Icon: PiBookmarkSimple },
   { href: "/history", label: "History", Icon: PiClockCounterClockwise },
   { href: "/profile", label: "Profile", Icon: PiUserCircle },
   { href: "/admin", label: "Manage titles", Icon: PiFilmSlate, adminOnly: true },
 ];
+
+/** For aria-current: marks the link of the page being shown. */
+export const currentPage = (pathname: string, href: string) =>
+  pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)) ? "page" : undefined;

@@ -10,11 +10,14 @@ export function MediaRow({
   title,
   note,
   href,
+  still = false,
   children,
 }: {
   title: string;
   note?: string;
   href?: string;
+  /** The items hold no links, so the row itself must take keyboard focus to be scrolled. */
+  still?: boolean;
   children: ReactNode;
 }) {
   const list = useRef<HTMLUListElement>(null);
@@ -39,7 +42,7 @@ export function MediaRow({
 
   const scroll = (direction: 1 | -1) => {
     const element = list.current;
-    element?.scrollBy({ left: direction * element.clientWidth * 0.85, behavior: "smooth" });
+    element?.scrollBy({ left: direction * element.clientWidth * 0.85 });
   };
 
   return (
@@ -71,7 +74,9 @@ export function MediaRow({
       <ul
         ref={list}
         onScroll={measure}
-        className="page-x scrollbar-none relative flex snap-x gap-3 overflow-x-auto scroll-px-[clamp(1rem,4vw,3.5rem)] py-1 sm:gap-4"
+        tabIndex={still ? 0 : undefined}
+        aria-labelledby={still ? headingId : undefined}
+        className="page-x scrollbar-none relative flex snap-x scroll-smooth gap-3 overflow-x-auto scroll-px-[clamp(1rem,4vw,3.5rem)] py-1 sm:gap-4"
       >
         {children}
       </ul>

@@ -70,19 +70,19 @@ export async function TitlePage({ type, id }: { type: MediaType; id: string }) {
                 </span>
               ))}
             </p>
-            <p className="mt-2 flex flex-wrap gap-x-4 text-sm text-ink-soft">
+            <p className="mt-1 flex flex-wrap gap-x-4 text-sm text-ink-soft">
               {title.genres.map((genre) => (
                 <Link
                   key={genre.id}
                   href={`/browse/${type}?genre=${genre.id}`}
                   prefetch={false}
-                  className="py-1 underline decoration-ink/30 underline-offset-4 hover:text-ink hover:decoration-ink"
+                  className="inline-flex min-h-11 items-center underline decoration-ink/30 underline-offset-4 hover:text-ink hover:decoration-ink"
                 >
                   {genre.name}
                 </Link>
               ))}
             </p>
-            {title.overview && <p className="mt-4 max-w-[65ch] text-pretty text-ink-soft">{title.overview}</p>}
+            {title.overview && <p className="mt-2 max-w-[65ch] text-pretty text-ink-soft">{title.overview}</p>}
             <TitleActions type={type} id={title.id} title={title.title} limits={limits} firstSeason={title.seasons[0]?.number} />
           </div>
         </div>
@@ -112,7 +112,7 @@ export async function TitlePage({ type, id }: { type: MediaType; id: string }) {
 
 function PeopleRow({ heading, people }: { heading: string; people: Person[] }) {
   return (
-    <MediaRow title={heading}>
+    <MediaRow title={heading} still>
       {people.map((person) => (
         <li key={person.id} className="w-28 shrink-0 snap-start sm:w-32">
           <div className="relative grid aspect-4/5 place-items-center overflow-hidden rounded-card bg-raised font-display text-3xl font-semibold text-ink-mute">

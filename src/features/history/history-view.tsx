@@ -23,6 +23,9 @@ export function HistoryView() {
             </EmptyState>
           )}
           <ul className="grid gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {!entries &&
+              !error &&
+              Array.from({ length: 4 }, (_, index) => <li key={index} className="aspect-video animate-pulse rounded-card bg-raised" />)}
             {entries?.map((entry) => (
               <li key={`${entry.card.type}-${entry.card.id}`}>
                 <ProgressCard entry={entry} />
@@ -30,7 +33,10 @@ export function HistoryView() {
                   variant="danger"
                   className="mt-1 -ml-5"
                   aria-label={`Remove ${entry.card.title} from history`}
-                  onClick={() => remove(entry.card).catch((reason: Error) => setFailure(reason.message))}
+                  onClick={() => {
+                    setFailure("");
+                    remove(entry.card).catch((reason: Error) => setFailure(reason.message));
+                  }}
                 >
                   Remove
                 </Button>
