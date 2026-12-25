@@ -42,6 +42,12 @@ describe("playerUrl", () => {
       "http://localhost:4300/anime/3003/5?color=2E3135",
     );
   });
+  test("a show opened on the player gets its episode options", () => {
+    const media = { type: "tv", id: 1396, season: 1, episode: 1 } as const;
+    expect(playerUrl(media, { autoplay: true, episodeControls: true })).toBe(
+      "http://localhost:4300/tv/1396/1/1?color=2E3135&autoplay=true&nextEpisode=true&episodeSelector=true&autoplayNextEpisode=true",
+    );
+  });
   test("episode, with zero progress left out", () => {
     expect(playerUrl({ type: "tv", id: 2002, season: 2, episode: 3 }, { progress: 0 })).toBe(
       "http://localhost:4300/tv/2002/2/3?color=2E3135",

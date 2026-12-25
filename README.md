@@ -51,7 +51,8 @@ npm run realtime      # the party server
 npm run mock:player   # the test player, until your own is ready
 ```
 
-Every title has a Play button, and the player decides what it can show. It opens `/movie/{tmdbId}`,
+Every title has a Play button, which leaves the site for your player, so watching outside a party
+is not kept in the history. It opens `/movie/{tmdbId}`,
 `/tv/{tmdbId}/{season}/{episode}` or, for anime shows, `/anime/{anilistId}/{episode}` on
 `NEXT_PUBLIC_PLAYER_ORIGIN`. Watch parties always use the first two.
 

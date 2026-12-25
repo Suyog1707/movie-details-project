@@ -30,9 +30,6 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     }
     await openTitle(page, "Salt Harbour", "Show");
     await check("title");
-    await page.getByRole("link", { name: "Play Salt Harbour" }).click();
-    await expect(page.locator("iframe")).toBeVisible();
-    await check("watch");
     await page.getByRole("button", { name: "Watch party" }).click();
     await page.getByRole("button", { name: "Create party" }).click();
     await expect(page.getByText("You're the host.")).toBeVisible();

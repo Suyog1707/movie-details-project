@@ -1,12 +1,16 @@
+import { playerUrl } from "@/features/player/messages";
 import type { MediaType } from "./types";
 
 export const isMediaType = (value: unknown): value is MediaType => value === "movie" || value === "tv";
 
 export const titleHref = (type: MediaType, id: number) => `/${type}/${id}`;
 
-/** Shows open at the first episode unless another one is given. */
+/**
+ * Where a Play button leads. A film goes straight to the player. A show goes there by way of
+ * /play, which finds out first whether it is anime. Shows open at the first episode.
+ */
 export const watchHref = (type: MediaType, id: number, season = 1, episode = 1) =>
-  type === "movie" ? `/watch/movie/${id}` : `/watch/tv/${id}/${season}/${episode}`;
+  type === "movie" ? playerUrl({ type, id }, { autoplay: true }) : `/play/tv/${id}/${season}/${episode}`;
 
 export const typeLabel = (type: MediaType) => (type === "movie" ? "Movie" : "Show");
 

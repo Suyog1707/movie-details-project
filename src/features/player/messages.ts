@@ -42,12 +42,13 @@ export function parsePlayerMessage(data: unknown): PlayerMessage | null {
 }
 
 /**
- * The player's own next-episode options stay off. It does not report which episode it moved
- * to, so CineVerse changes episodes itself and always knows what is playing.
+ * `episodeControls` turns on the player's own next-episode and episode list options, for shows
+ * opened on the player itself. A party leaves them off: the player does not report which episode
+ * it moved to, so CineVerse changes episodes there.
  */
 export function playerUrl(
   media: PlayableMedia,
-  options: { progress?: number; autoplay?: boolean; anime?: AnimeEpisode | null } = {},
+  options: { progress?: number; autoplay?: boolean; episodeControls?: boolean; anime?: AnimeEpisode | null } = {},
 ) {
   const { anime } = options;
   const path = anime
@@ -60,5 +61,8 @@ export function playerUrl(
   const progress = Math.floor(options.progress ?? 0);
   if (progress > 0) url.searchParams.set("progress", String(progress));
   if (options.autoplay) url.searchParams.set("autoplay", "true");
+  if (options.episodeControls && media.type === "tv") {
+    for (const name of ["nextEpisode", "episodeSelector", "autoplayNextEpisode"]) url.searchParams.set(name, "true");
+  }
   return url.href;
 }
