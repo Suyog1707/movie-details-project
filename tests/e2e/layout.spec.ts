@@ -24,7 +24,7 @@ for (const width of [320, 375, 768, 1024, 1440]) {
       await expect(page.getByRole("link", { name, exact: true }).first()).toHaveAttribute("aria-current", "page");
       await check(name);
     }
-    for (const [name, heading] of [["Watchlist"], ["History"], ["Profile", "Asha Admin"]] as const) {
+    for (const [name, heading] of [["Watchlist"], ["Favorites"], ["History"], ["Profile", "Asha Admin"]] as const) {
       await openAccountPage(page, name, heading);
       await check(name);
     }

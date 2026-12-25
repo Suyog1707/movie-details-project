@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { WatchlistView } from "@/features/watchlist/watchlist-view";
+import { SavedView } from "@/features/saved/saved-view";
 
 export const metadata: Metadata = { title: "Watchlist" };
 
 export default function WatchlistPage() {
-  return <WatchlistView />;
+  return <SavedView list="watchlist" />;
 }

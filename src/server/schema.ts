@@ -3,6 +3,7 @@ import {
   boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 import type { SeasonLimit } from "@/shared/availability";
+import type { SavedList } from "@/shared/saved";
 import type { SeasonSummary } from "@/shared/types";
 
 /**
@@ -61,14 +62,14 @@ export const titles = pgTable(
   ],
 );
 
-export const watchlist = pgTable(
-  "watchlist",
-  { userId: userId(), ...media, ...snapshot, createdAt: createdAt() },
-  (table) => [
+const savedTitles = <Name extends SavedList>(name: Name) =>
+  pgTable(name, { userId: userId(), ...media, ...snapshot, createdAt: createdAt() }, (table) => [
     primaryKey({ columns: [table.userId, table.mediaType, table.mediaId] }),
-    index("watchlist_newest").on(table.userId, table.createdAt.desc()),
-  ],
-);
+    index(`${name}_newest`).on(table.userId, table.createdAt.desc()),
+  ]);
+
+export const watchlist = savedTitles("watchlist");
+export const favorites = savedTitles("favorites");
 
 export const reviews = pgTable(
   "reviews",

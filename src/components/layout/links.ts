@@ -1,6 +1,6 @@
 import type { IconType } from "react-icons";
 import {
-  PiBookmarkSimple, PiClockCounterClockwise, PiFilmSlate, PiFilmStrip, PiHouse, PiMagnifyingGlass,
+  PiBookmarkSimple, PiClockCounterClockwise, PiFilmSlate, PiFilmStrip, PiHeart, PiHouse, PiMagnifyingGlass,
   PiTelevisionSimple, PiUserCircle, PiUsersThree,
 } from "react-icons/pi";
 
@@ -18,6 +18,7 @@ export const SEARCH_LINK: NavLink = { href: "/search", label: "Search", Icon: Pi
 
 export const ACCOUNT_LINKS: (NavLink & { adminOnly?: boolean })[] = [
   { href: "/watchlist", label: "Watchlist", Icon: PiBookmarkSimple },
+  { href: "/favorites", label: "Favorites", Icon: PiHeart },
   { href: "/history", label: "History", Icon: PiClockCounterClockwise },
   { href: "/profile", label: "Profile", Icon: PiUserCircle },
   { href: "/admin", label: "Manage titles", Icon: PiFilmSlate, adminOnly: true },

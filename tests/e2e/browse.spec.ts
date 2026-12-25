@@ -15,6 +15,10 @@ test("a visitor can browse, filter, load more and search without an account", as
   await expect(page.getByRole("heading", { name: "1. Harbour at dusk" })).toBeVisible();
   await expect(page.getByText("Our server doesn't have this title yet.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Play Northern Cartographer" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Play trailer" }).click();
+  await expect(page.locator('iframe[title="Northern Cartographer trailer"]')).toBeVisible();
+  await page.getByRole("button", { name: "Close trailer" }).click();
+  await expect(page.locator("iframe")).toHaveCount(0);
 });
 
 test("an admin adds titles, and only those get a Play button", async ({ page }) => {
@@ -45,7 +49,7 @@ test("a normal user cannot open the admin tools", async ({ page }) => {
   expect(response.status()).toBe(403);
 });
 
-test("watchlist and reviews are saved", async ({ page }) => {
+test("watchlist, favorites and reviews are saved", async ({ page }) => {
   await signIn(page, "plain_viewer", "Vik Viewer");
   await openTitle(page, "Paper Orchard");
   await page.getByRole("button", { name: "Add to list" }).click();
@@ -60,8 +64,18 @@ test("watchlist and reviews are saved", async ({ page }) => {
   await page.getByRole("button", { name: "Delete my review" }).click();
   await expect(page.getByText("No reviews yet.")).toBeVisible();
 
-  await openAccountPage(page, "Watchlist");
-  await expect(page.getByRole("link", { name: /Paper Orchard/ })).toBeVisible();
+  await page.getByRole("button", { name: "Add to favorites" }).click();
+  await expect(page.getByRole("button", { name: "In your favorites" })).toBeVisible();
+
+  for (const list of ["Watchlist", "Favorites"]) {
+    await openAccountPage(page, list);
+    await expect(page.getByRole("link", { name: /Paper Orchard/ })).toBeVisible();
+  }
+  await page.getByRole("link", { name: /Paper Orchard/ }).click();
+  await page.getByRole("button", { name: "In your favorites" }).click();
+  await expect(page.getByRole("button", { name: "Add to favorites" })).toBeVisible();
+  await openAccountPage(page, "Favorites");
+  await expect(page.getByText("Nothing saved yet")).toBeVisible();
 });
 
 test("other sites cannot send changes in a user's name", async ({ request }) => {

@@ -1,50 +1,31 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { PiCheckBold, PiPlayFill, PiPlusBold } from "react-icons/pi";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { useUser } from "@/features/account/user-provider";
+import { PiPlayFill } from "react-icons/pi";
+import { ButtonLink } from "@/components/ui/button";
 import { StartParty } from "@/features/party/start-party";
-import { useWatchlist } from "@/features/watchlist/watchlist-provider";
-import { loginHref } from "@/lib/safe-next";
+import { SavedButton } from "@/features/saved/saved-button";
 import type { SeasonLimit } from "@/shared/availability";
 import { watchHref } from "@/shared/media";
 import type { MediaType } from "@/shared/types";
+import { TrailerButton } from "./trailer";
 
 export function TitleActions({
   type,
   id,
   title,
   limits,
+  trailerKey,
   firstSeason = 1,
 }: {
   type: MediaType;
   id: number;
   title: string;
   limits: SeasonLimit[] | null;
+  trailerKey: string | null;
   firstSeason?: number;
 }) {
-  const { user } = useUser();
-  const { has, toggle } = useWatchlist();
-  const router = useRouter();
-  const pathname = usePathname();
-  const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const saved = has(type, id);
-
-  async function toggleList() {
-    if (!user) return router.push(loginHref(pathname));
-    setPending(true);
-    setError("");
-    try {
-      await toggle(type, id);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "That didn't save. Please try again.");
-    } finally {
-      setPending(false);
-    }
-  }
 
   return (
     <div className="mt-6">
@@ -54,16 +35,15 @@ export function TitleActions({
             <PiPlayFill aria-hidden className="text-lg" /> Play
           </ButtonLink>
         )}
+        {trailerKey && <TrailerButton videoKey={trailerKey} title={title} main={!limits} />}
         {limits && (
           <StartParty
             media={type === "movie" ? { type, id } : { type, id, season: limits[0]?.season ?? firstSeason, episode: 1 }}
             title={title}
           />
         )}
-        <Button variant="secondary" onClick={toggleList} disabled={pending} aria-pressed={saved}>
-          {saved ? <PiCheckBold aria-hidden /> : <PiPlusBold aria-hidden />}
-          {saved ? "In your list" : "Add to list"}
-        </Button>
+        <SavedButton list="watchlist" type={type} id={id} onError={setError} />
+        <SavedButton list="favorites" type={type} id={id} onError={setError} />
       </div>
       {!limits && <p className="mt-3 text-sm text-ink-mute">Our server doesn&apos;t have this title yet.</p>}
       <p role="alert" className="mt-3 text-sm text-brand-soft empty:hidden">

@@ -2,13 +2,14 @@
 
 import { MediaRow, PosterItem } from "@/components/media/media-row";
 import { PosterCard } from "@/components/media/poster-card";
-import { useWatchlist } from "./watchlist-provider";
+import type { SavedList } from "@/shared/saved";
+import { useSaved } from "./saved-provider";
 
-export function WatchlistRow() {
-  const { items } = useWatchlist();
+export function SavedRow({ list, title }: { list: SavedList; title: string }) {
+  const { items } = useSaved(list);
   if (!items?.length) return null;
   return (
-    <MediaRow title="Your watchlist" href="/watchlist">
+    <MediaRow title={title} href={`/${list}`}>
       {items.slice(0, 20).map((item) => (
         <PosterItem key={`${item.type}-${item.id}`}>
           <PosterCard item={item} />

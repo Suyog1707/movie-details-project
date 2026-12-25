@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Hero } from "@/features/home/hero";
 import { TopTen } from "@/features/home/top-ten";
 import { ContinueRow } from "@/features/history/continue-row";
-import { WatchlistRow } from "@/features/watchlist/watchlist-row";
+import { SavedRow } from "@/features/saved/saved-row";
 import { getLibraryPage } from "@/server/services/library";
 import { getGenres, getList } from "@/server/tmdb";
 import { watchHref } from "@/shared/media";
@@ -56,7 +56,8 @@ export default async function HomePage() {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-12 pt-2">
       <Hero slides={slides} />
       <ContinueRow />
-      <WatchlistRow />
+      <SavedRow list="watchlist" title="Your watchlist" />
+      <SavedRow list="favorites" title="Your favorites" />
       <TopTen items={trending} />
       {rows.map(
         ({ title, href, items }) =>

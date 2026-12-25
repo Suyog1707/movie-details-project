@@ -12,7 +12,6 @@ import type { MediaType, Person, Provider } from "@/shared/types";
 import { ReviewSection } from "@/features/reviews/review-section";
 import { EpisodeList } from "./episode-list";
 import { TitleActions } from "./title-actions";
-import { Trailer } from "./trailer";
 
 async function load(type: MediaType, rawId: string) {
   const id = parseId(rawId);
@@ -83,7 +82,14 @@ export async function TitlePage({ type, id }: { type: MediaType; id: string }) {
               ))}
             </p>
             {title.overview && <p className="mt-2 max-w-[65ch] text-pretty text-ink-soft">{title.overview}</p>}
-            <TitleActions type={type} id={title.id} title={title.title} limits={limits} firstSeason={title.seasons[0]?.number} />
+            <TitleActions
+              type={type}
+              id={title.id}
+              title={title.title}
+              limits={limits}
+              trailerKey={title.trailerKey}
+              firstSeason={title.seasons[0]?.number}
+            />
           </div>
         </div>
       </header>
@@ -91,7 +97,6 @@ export async function TitlePage({ type, id }: { type: MediaType; id: string }) {
       {type === "tv" && title.seasons.length > 0 && <EpisodeList showId={title.id} seasons={title.seasons} limits={limits} />}
 
       {title.cast.length > 0 && <PeopleRow heading="Cast" people={title.cast} />}
-      {title.trailerKey && <Trailer videoKey={title.trailerKey} title={title.title} />}
       {title.crew.length > 0 && <PeopleRow heading="Crew" people={title.crew} />}
       <Providers providers={title.providers} />
 
