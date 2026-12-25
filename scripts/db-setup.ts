@@ -8,6 +8,7 @@
 import mongoose from "mongoose";
 import { connectDb } from "@/server/db";
 import { Favorite } from "@/server/models/favorite";
+import { Party } from "@/server/models/party";
 import { RateLimit } from "@/server/models/rate-limit";
 import { Review } from "@/server/models/review";
 import { Session } from "@/server/models/session";
@@ -55,6 +56,7 @@ const models: Pick<typeof User, "createIndexes" | "collection">[] = [
   Review,
   Title,
   WatchProgress,
+  Party,
 ];
 for (const model of models) {
   await model.createIndexes();
