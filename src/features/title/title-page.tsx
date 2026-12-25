@@ -83,7 +83,7 @@ export async function TitlePage({ type, id }: { type: MediaType; id: string }) {
               ))}
             </p>
             {title.overview && <p className="mt-4 max-w-[65ch] text-pretty text-ink-soft">{title.overview}</p>}
-            <TitleActions type={type} id={title.id} title={title.title} limits={limits} />
+            <TitleActions type={type} id={title.id} title={title.title} limits={limits} firstSeason={title.seasons[0]?.number} />
           </div>
         </div>
       </header>

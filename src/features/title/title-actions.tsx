@@ -5,6 +5,7 @@ import { useState } from "react";
 import { PiCheckBold, PiPlayFill, PiPlusBold } from "react-icons/pi";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { useUser } from "@/features/account/user-provider";
+import { StartParty } from "@/features/party/start-party";
 import { useWatchlist } from "@/features/watchlist/watchlist-provider";
 import { loginHref } from "@/lib/safe-next";
 import type { SeasonLimit } from "@/shared/availability";
@@ -16,11 +17,13 @@ export function TitleActions({
   id,
   title,
   limits,
+  firstSeason = 1,
 }: {
   type: MediaType;
   id: number;
   title: string;
   limits: SeasonLimit[] | null;
+  firstSeason?: number;
 }) {
   const { user } = useUser();
   const { has, toggle } = useWatchlist();
@@ -47,9 +50,15 @@ export function TitleActions({
     <div className="mt-6">
       <div className="flex flex-wrap gap-3">
         {limits && (
-          <ButtonLink href={watchHref(type, id, limits[0]?.season)} prefetch={false} aria-label={`Play ${title}`}>
+          <ButtonLink href={watchHref(type, id, limits[0]?.season ?? firstSeason)} prefetch={false} aria-label={`Play ${title}`}>
             <PiPlayFill aria-hidden className="text-lg" /> Play
           </ButtonLink>
+        )}
+        {limits && (
+          <StartParty
+            media={type === "movie" ? { type, id } : { type, id, season: limits[0]?.season ?? firstSeason, episode: 1 }}
+            title={title}
+          />
         )}
         <Button variant="secondary" onClick={toggleList} disabled={pending} aria-pressed={saved}>
           {saved ? <PiCheckBold aria-hidden /> : <PiPlusBold aria-hidden />}

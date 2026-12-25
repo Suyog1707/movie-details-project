@@ -5,6 +5,7 @@ export const MAIN_LINKS: { href: string; label: string }[] = [
   { href: "/", label: "Home" },
   { href: "/browse/movie", label: "Movies" },
   { href: "/browse/tv", label: "Shows" },
+  { href: "/party", label: "Party" },
 ];
 
 export const ACCOUNT_LINKS: { href: string; label: string; Icon: IconType; adminOnly?: boolean }[] = [

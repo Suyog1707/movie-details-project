@@ -2,25 +2,38 @@ import { expect, type Page } from "@playwright/test";
 
 const PASSWORD = "browser-test-pass";
 
+const created = new Set<string>();
+
+async function logIn(page: Page, userName: string) {
+  await expect(page.getByRole("heading", { level: 1, name: "Welcome back" })).toBeVisible();
+  await page.getByLabel("Username").fill(userName);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Log in" }).click();
+}
+
 /** Creates an account through the form, or logs in when it already exists. */
 export async function signIn(page: Page, userName: string, displayName: string) {
+  const menu = page.getByRole("button", { name: "Your account" });
   await page.goto("/");
   await page.getByRole("link", { name: "Log in", exact: true }).click();
-  await page.getByRole("link", { name: "Create an account" }).click();
-  await page.getByLabel("Username").fill(userName);
-  await page.getByLabel("Display name").fill(displayName);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
-  const menu = page.getByRole("button", { name: "Your account" });
-  const taken = page.getByText("That username is taken.");
-  await expect(menu.or(taken)).toBeVisible({ timeout: 15_000 });
-  if (await taken.isVisible()) {
-    await page.getByRole("main").getByRole("link", { name: "Log in" }).click();
+  if (created.has(userName)) {
+    await logIn(page, userName);
+  } else {
+    await page.getByRole("link", { name: "Create an account" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Create your account" })).toBeVisible();
     await page.getByLabel("Username").fill(userName);
+    await page.getByLabel("Display name").fill(displayName);
     await page.getByLabel("Password").fill(PASSWORD);
-    await page.getByRole("button", { name: "Log in" }).click();
-    await expect(menu).toBeVisible();
+    await page.getByRole("button", { name: "Create account" }).click();
+    const taken = page.getByText("That username is taken.");
+    await expect(menu.or(taken)).toBeVisible({ timeout: 15_000 });
+    if (await taken.isVisible()) {
+      await page.getByRole("main").getByRole("link", { name: "Log in" }).click();
+      await logIn(page, userName);
+    }
   }
+  await expect(menu).toBeVisible({ timeout: 15_000 });
+  created.add(userName);
 }
 
 export async function openAccountPage(page: Page, name: string) {

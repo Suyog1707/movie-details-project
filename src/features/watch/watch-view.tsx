@@ -7,6 +7,7 @@ import { PiArrowLeftBold, PiSkipForwardFill } from "react-icons/pi";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { RequireLogin } from "@/features/account/require-login";
 import { type PlayerEvent, playerUrl } from "@/features/player/messages";
+import { StartParty } from "@/features/party/start-party";
 import { PlayerFrame } from "@/features/player/player-frame";
 import { EpisodeList } from "@/features/title/episode-list";
 import { request } from "@/lib/fetcher";
@@ -81,6 +82,7 @@ function Watch({ media, title, seasons, limits }: Playable) {
           <ButtonLink href={titleHref(type, id)} variant="quiet">
             <PiArrowLeftBold aria-hidden /> Details
           </ButtonLink>
+          <StartParty media={media} title={title} />
           {nextHref && (
             <ButtonLink href={nextHref} prefetch={false} variant="secondary">
               <PiSkipForwardFill aria-hidden /> Next episode

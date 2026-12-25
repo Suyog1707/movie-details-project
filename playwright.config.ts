@@ -27,6 +27,7 @@ export default defineConfig({
   webServer: [
     server("npm run mock:tmdb", "http://localhost:4400/3/genre/movie/list"),
     server("npm run mock:player", "http://localhost:4300/movie/1"),
+    server("npm run realtime", "http://localhost:4200/health"),
     server("npm run start", "http://localhost:3200/login"),
   ],
 });

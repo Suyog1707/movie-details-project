@@ -1,9 +1,11 @@
 import { randomInt } from "node:crypto";
+import { cache } from "react";
 import type { z } from "zod";
 import { isEpisodeAvailable } from "@/shared/availability";
-import type { createPartySchema, PartyListItem } from "@/shared/party";
+import { type createPartySchema, partyCode, type PartyListItem } from "@/shared/party";
 import type { PublicUser } from "@/shared/types";
 import { ApiError } from "../api-error";
+import { connectDb } from "../db";
 import { Party } from "../models/party";
 import { getTitle } from "../tmdb/title";
 import { getAvailability } from "./library";
@@ -38,6 +40,14 @@ export async function createParty(host: PublicUser, input: z.infer<typeof create
   });
   return party.code;
 }
+
+/** What someone with the link sees before joining. */
+export const getInvite = cache(async (code: string) => {
+  if (!partyCode.safeParse(code).success) return null;
+  await connectDb();
+  const party = await Party.findOne({ code }).lean();
+  return party && { code, title: party.title, backdrop: party.backdrop ?? null, hostName: party.hostName };
+});
 
 export async function listPublicParties(): Promise<PartyListItem[]> {
   const parties = await Party.find({ isPublic: true, memberCount: { $gt: 0 } })
