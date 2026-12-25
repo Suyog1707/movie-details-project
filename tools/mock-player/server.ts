@@ -34,7 +34,7 @@ let commands = true;
 function page(label: string, options: { color: string; progress: number; autoplay: boolean }) {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><title>${label}</title>
 <style>html,body{margin:0;height:100%;background:#000;color:#fff;font:600 16px system-ui}
-video{width:100%;height:100%;accent-color:#${options.color}}
+video{display:block;width:100%;height:100%;accent-color:#${options.color}}
 p{position:fixed;top:12px;left:16px;margin:0;padding:4px 10px;background:#000a;border-left:4px solid #${options.color}}</style>
 <video controls playsinline preload="auto" src="/clip.mp4"></video><p>Test player: ${label}</p>
 <script>

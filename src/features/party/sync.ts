@@ -28,6 +28,10 @@ const HOST_STALL_MS = 3000;
 /** How long a player gets to say that it accepts commands. */
 const READY_WAIT_MS = 5000;
 const PRESS_PLAY_MS = 4000;
+/** Without news of a moving picture for this long, the video is loading. */
+const MOVING_MS = 1500;
+/** Loading gets this long before we try something else. */
+const LOADING_WAIT_MS = 30_000;
 const COOLDOWN_MS = { first: 2500, longest: 20_000 };
 
 /**
@@ -50,8 +54,12 @@ export class PartySync {
   private ready = false;
   private player = { paused: true, ended: false, time: 0, at: 0, duration: 0, reported: false };
   private selfPaused = false;
-  /** An event caused by our own command, so it is not mistaken for the member's click. */
-  private expected: { event: "play" | "pause"; until: number } | null = null;
+  /** Until when each event counts as caused by our own command, not by the member's click. */
+  private expected = { play: 0, pause: 0 };
+  /** When the picture last moved. */
+  private movedAt = 0;
+  /** The next check must not wait for the video to finish loading. */
+  private urgent = false;
   private nextCheck = 0;
   private cooldown = COOLDOWN_MS.first;
   /** Seconds a reload takes, learned from earlier reloads. */
@@ -80,7 +88,7 @@ export class PartySync {
       return;
     }
     this.isHost = isHost;
-    this.state = { ...state, seq: -1 };
+    this.state = { ...this.state, seq: -1 };
     this.receive(state);
   }
 
@@ -114,6 +122,11 @@ export class PartySync {
     this.show();
   }
 
+  get episode() {
+    const { season, episode } = this.state;
+    return { season, episode };
+  }
+
   changeEpisode(season: number, episode: number) {
     if (!this.isHost) return;
     // Paused until the host's player really starts, so nobody runs ahead of it.
@@ -137,6 +150,7 @@ export class PartySync {
     // A player may report 0 before it moves to its start position.
     const starting = !before.reported && Math.abs(currentTime - before.time) > 3 && now - this.loadedAt < READY_WAIT_MS;
     if (starting && event === "timeupdate") return;
+    if (event === "timeupdate" && !before.paused && currentTime > before.time) this.movedAt = now;
     this.player = {
       paused: event === "timeupdate" ? before.paused : event !== "play",
       ended: event === "ended" || (event === "timeupdate" && before.ended),
@@ -210,10 +224,10 @@ export class PartySync {
   private memberEvent(event: PlayerEvent["event"], now: number) {
     if (event === "timeupdate") return this.follow(false);
     if (event === "ended") return;
-    if (this.expected?.event === event && now <= this.expected.until) {
-      this.expected = null;
+    if (now <= this.expected[event]) {
+      this.expected[event] = 0;
       // Give the picture a moment to run before judging whether it is in step.
-      if (event === "play" && this.learning) this.nextCheck = now + 1000;
+      if (event === "play") this.nextCheck = Math.max(this.nextCheck, now + 1000);
       return;
     }
     if (event === "play") {
@@ -229,6 +243,7 @@ export class PartySync {
   private follow(immediately: boolean) {
     if (this.isHost || this.selfPaused || this.commands === null) return;
     if (immediately) {
+      this.urgent = true;
       this.nextCheck = 0;
       this.cooldown = COOLDOWN_MS.first;
     }
@@ -269,8 +284,13 @@ export class PartySync {
   private correct(limit: number, fix: () => void) {
     const now = this.effects.now();
     if (now < this.nextCheck) return;
+    // A correction while the video loads would only make it load again.
+    const loading = !this.player.paused && now - this.movedAt > MOVING_MS;
+    const waited = now - Math.max(this.loadedAt, this.movedAt);
+    if (loading && !this.urgent && waited < LOADING_WAIT_MS) return;
+    this.urgent = false;
     const drift = this.drift();
-    if (this.learning && this.player.reported && !this.player.paused) {
+    if (this.learning && !loading && this.player.reported && !this.player.paused) {
       this.lead = Math.min(8, Math.max(0, this.lead + drift));
       this.learning = false;
     }
@@ -284,7 +304,7 @@ export class PartySync {
   }
 
   private expect(event: "play" | "pause", forMs: number) {
-    this.expected = { event, until: this.effects.now() + forMs };
+    this.expected[event] = this.effects.now() + forMs;
   }
 
   // ---- Shared ----
@@ -305,14 +325,16 @@ export class PartySync {
     this.learning = autoplay;
     this.playWantedAt = autoplay ? now : 0;
     this.player = { paused: true, ended: false, time: progress, at: now, duration: 0, reported: false };
-    this.expected = null;
+    this.movedAt = 0;
+    this.urgent = false;
+    this.expected = { play: 0, pause: 0 };
     if (autoplay) this.expect("play", 20_000);
   }
 
   private unload() {
     this.frame = null;
     this.player = { ...this.player, paused: true, reported: false };
-    this.expected = null;
+    this.expected = { play: 0, pause: 0 };
   }
 
   private playerPosition() {

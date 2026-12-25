@@ -13,7 +13,7 @@ export type PlayerCommand =
   | { command: "setVolume"; volume: number }
   | { command: "setMuted"; muted: boolean };
 
-export type PlayerMessage = { kind: "ready" } | ({ kind: "event" } & PlayerEvent);
+export type PlayerMessage = { kind: "ready" } | { kind: "alive" } | ({ kind: "event" } & PlayerEvent);
 
 const EVENTS = ["play", "pause", "timeupdate", "ended"];
 const isTime = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
@@ -28,6 +28,8 @@ export function parsePlayerMessage(data: unknown): PlayerMessage | null {
     return null;
   }
   if (message?.type === "PLAYER_READY") return message.commands === true ? { kind: "ready" } : null;
+  // Sent every second, also before the video starts.
+  if (message?.type === "MEDIA_DATA") return { kind: "alive" };
   if (message?.type !== "PLAYER_EVENT") return null;
   const { event, currentTime, duration } = message;
   if (!EVENTS.includes(event as string) || !isTime(currentTime)) return null;

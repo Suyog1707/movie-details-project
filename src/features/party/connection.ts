@@ -73,7 +73,10 @@ export class PartyConnection {
     this.sync?.changeEpisode(season, episode);
     this.update({ season, episode });
   };
-  chat = (text: string) => this.ask("party:chat", { text });
+  chat = async (text: string) => {
+    if (!this.room.online) throw new Error("You're offline. Try again when the party is back.");
+    return this.ask("party:chat", { text });
+  };
   remove = (userId: string) => this.ask("party:remove", { userId });
   handover = (userId: string) => this.ask("party:handover", { userId });
   end = () => this.ask("party:end");
@@ -159,7 +162,11 @@ export class PartyConnection {
       phase: "open", online: true, info, hostId, members, messages, season: state.season, episode: state.episode,
     });
     const isHost = hostId === this.userId;
-    if (this.sync) return this.sync.rejoin(state, isHost);
+    if (this.sync) {
+      this.sync.rejoin(state, isHost);
+      // A host who changed the episode while offline is ahead of the server.
+      return this.update(this.sync.episode);
+    }
     this.sync = new PartySync({ type: info.type, id: info.mediaId }, state, isHost, {
       now: this.now,
       send: this.sendToPlayer,

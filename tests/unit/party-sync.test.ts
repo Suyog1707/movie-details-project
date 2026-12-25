@@ -19,6 +19,9 @@ class FakePlayer {
   loads = 0;
   commands: PlayerCommand[] = [];
   controls: HostControl[] = [];
+  /** How long each load takes before the picture moves. */
+  bufferMs = 0;
+  private bufferedAt = 0;
   sync: PartySync;
   private queue: (() => void)[] = [];
 
@@ -53,6 +56,7 @@ class FakePlayer {
     this.loads++;
     const url = new URL(view.frame.src);
     this.time = Number(url.searchParams.get("progress") ?? 0);
+    this.bufferedAt = clock + this.bufferMs;
     const id = view.frame.id;
     this.queue.push(() => {
       if (this.frame?.id !== id) return;
@@ -89,7 +93,7 @@ class FakePlayer {
   }
 
   step(ms: number) {
-    if (!this.paused && this.frame) {
+    if (!this.paused && this.frame && clock >= this.bufferedAt) {
       this.time += ms / 1000;
       this.emit("timeupdate");
     }
@@ -216,6 +220,37 @@ describe.each([
     const player = follow(playing);
     player.drag(2000);
     run(5, player);
+    expect(Math.abs(player.time - target(playing))).toBeLessThan(1.5);
+  });
+
+  test("coming back after the host changed the episode loads the new one", () => {
+    const player = follow(state(false, 100, { season: 1, episode: 1 }));
+    const next = state(false, 40, { season: 1, episode: 2 });
+    player.sync.rejoin(next, false);
+    run(5, player);
+    expect(player.frame?.src).toContain("/tv/7/1/2");
+    expect(Math.abs(player.time - target(next))).toBeLessThan(1.5);
+  });
+
+  test("a slow connection is given time to load, and still gets in step", () => {
+    const player = follow(state(true, 0));
+    player.bufferMs = 5000;
+    const playing = state(false, 100);
+    player.receive(playing);
+    const { loads } = player;
+    run(60, player);
+    expect(player.loads - loads).toBeLessThanOrEqual(3);
+    expect(Math.abs(player.time - target(playing))).toBeLessThan(1.5);
+  });
+
+  test("a quick pause and play by the host is not taken for the member's own pause", () => {
+    const player = follow(state(false, 100));
+    player.sync.receive(state(true, 109));
+    const playing = state(false, 109);
+    player.receive(playing);
+    run(5, player);
+    expect(player.status).toBe("in-sync");
+    expect(player.paused).toBe(false);
     expect(Math.abs(player.time - target(playing))).toBeLessThan(1.5);
   });
 

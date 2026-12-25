@@ -37,7 +37,7 @@ export function PlayerFrame({
     if (!message) return;
     if (heardFrom !== src) setHeardFrom(src);
     if (message.kind === "ready") onReady?.();
-    else onEvent(message);
+    if (message.kind === "event") onEvent(message);
   });
 
   useEffect(() => {

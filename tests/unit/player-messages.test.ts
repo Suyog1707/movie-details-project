@@ -14,11 +14,13 @@ describe("parsePlayerMessage", () => {
     expect(parsePlayerMessage('{"type":"PLAYER_READY","commands":true}')).toEqual({ kind: "ready" });
     expect(parsePlayerMessage('{"type":"PLAYER_READY"}')).toBeNull();
   });
+  test("the regular history message shows that the player works", () => {
+    expect(parsePlayerMessage('{"type":"MEDIA_DATA","data":"{}"}')).toEqual({ kind: "alive" });
+  });
   test.each([
     "not json",
     "null",
     "5",
-    '{"type":"MEDIA_DATA","data":"{}"}',
     '{"type":"PLAYER_EVENT","event":"explode","currentTime":1,"duration":2}',
     '{"type":"PLAYER_EVENT","event":"play","currentTime":"1","duration":2}',
     '{"type":"PLAYER_EVENT","event":"play","currentTime":-4,"duration":2}',
