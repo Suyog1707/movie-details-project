@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-outfit), var(--font-inter), system-ui, sans-serif;
+
+  /* Surfaces, darkest to lightest */
+  --color-canvas: #101012;
+  --color-surface: #18181b;
+  --color-raised: #222226;
+  --color-overlay: #2c2c31;
+  --color-line: #37373d;
+
+  /* Text */
+  --color-ink: #f6f5f4;
+  --color-ink-soft: #c4c3c8;
+  --color-ink-mute: #98979f;
+
+  /* Meaning */
+  --color-brand: #e50914;
+  --color-brand-strong: #bf0811;
+  --color-brand-soft: #ff6b70;
+  --color-rating: #f5c518;
+  --color-success: #4ade80;
+
+  --radius-card: 0.75rem;
+  --radius-panel: 1.25rem;
+
+  --animate-enter: enter 0.35s ease-out both;
+  @keyframes enter {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+}
+
+@layer base {
+  html { color-scheme: dark; scroll-padding-top: 5rem; }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
+  button:not(:disabled), [role="button"], select, label[for] { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  ::selection { background: var(--color-brand); color: var(--color-ink); }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+@utility page-x {
+  padding-inline: clamp(1rem, 4vw, 3.5rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

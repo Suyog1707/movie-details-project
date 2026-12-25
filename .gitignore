@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment: only the example is committed
+.env
+.env.*
+!.env.example
+
+# Tests
+coverage/
+test-results/
+playwright-report/
+tools/mock-player/media/
+
+# Vercel
+.vercel
+
+# Logs, editors, OS
+*.log
+.vscode/
+.idea/
+.DS_Store
