@@ -27,6 +27,7 @@ const schemas = {
     TMDB_API_KEY: z.string().min(1),
     TMDB_BASE_URL: z.url().default("https://api.themoviedb.org/3"),
   }),
+  anilist: z.object({ ANILIST_API_URL: z.url().default("https://graphql.anilist.co") }),
   ticket: z.object({ REALTIME_TICKET_SECRET: z.string().min(32) }),
   admin: z.object({ ADMIN_USERNAMES: list }),
   realtime: z.object({

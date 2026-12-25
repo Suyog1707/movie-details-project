@@ -36,6 +36,12 @@ describe("playerUrl", () => {
       "http://localhost:4300/movie/1001?color=2E3135&progress=600&autoplay=true",
     );
   });
+  test("anime episodes go by their AniList ID", () => {
+    const media = { type: "tv", id: 2002, season: 2, episode: 3 } as const;
+    expect(playerUrl(media, { anime: { anilistId: 3003, episode: 5 } })).toBe(
+      "http://localhost:4300/anime/3003/5?color=2E3135",
+    );
+  });
   test("episode, with zero progress left out", () => {
     expect(playerUrl({ type: "tv", id: 2002, season: 2, episode: 3 }, { progress: 0 })).toBe(
       "http://localhost:4300/tv/2002/2/3?color=2E3135",

@@ -51,7 +51,11 @@ npm run realtime      # the party server
 npm run mock:player   # the test player, until your own is ready
 ```
 
-Every title has a Play button, and the player decides what it can show. To list titles under
+Every title has a Play button, and the player decides what it can show. It opens `/movie/{tmdbId}`,
+`/tv/{tmdbId}/{season}/{episode}` or, for anime shows, `/anime/{anilistId}/{episode}` on
+`NEXT_PUBLIC_PLAYER_ORIGIN`. Watch parties always use the first two.
+
+To list titles under
 **Ready to play** and to allow watch parties for them, put your username in `ADMIN_USERNAMES`, log in, and open
 **Manage titles** in the account menu. Add one title per line:
 

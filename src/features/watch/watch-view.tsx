@@ -27,7 +27,7 @@ export function WatchView(playable: Playable) {
   );
 }
 
-function Watch({ media, title, seasons, inLibrary }: Playable) {
+function Watch({ media, title, seasons, inLibrary, anime }: Playable) {
   const { type, id, season, episode } = media;
   const router = useRouter();
   const save = useSaveProgress(media);
@@ -59,8 +59,8 @@ function Watch({ media, title, seasons, inLibrary }: Playable) {
     () =>
       startAt === undefined
         ? null
-        : playerUrl({ type, id, season, episode }, { progress: startAt, autoplay: true }),
-    [startAt, type, id, season, episode],
+        : playerUrl({ type, id, season, episode }, { progress: startAt, autoplay: true, anime }),
+    [startAt, type, id, season, episode, anime],
   );
 
   function onEvent({ event, currentTime, duration }: PlayerEvent) {

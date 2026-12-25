@@ -6,6 +6,8 @@ export type RawMedia = {
   media_type?: string;
   title?: string;
   name?: string;
+  original_name?: string;
+  original_language?: string;
   overview?: string;
   release_date?: string;
   first_air_date?: string;
@@ -84,6 +86,9 @@ const toPerson = (raw: RawPerson, role: string): Person => ({
 const toProviders = (list: RawProvider[] = []): Provider[] =>
   list.map((raw) => ({ id: raw.provider_id, name: raw.provider_name, logo: raw.logo_path ?? null }));
 
+/** TMDB has no anime type: a Japanese animated show counts as one. */
+const ANIMATION_GENRE = 16;
+
 const KEY_JOBS = ["Director", "Screenplay", "Writer", "Producer", "Original Music Composer"];
 
 function keyCrew(raw: RawDetails): Person[] {
@@ -106,6 +111,8 @@ export function toDetails(raw: RawDetails, type: MediaType): TitleDetails {
   );
   const providers = raw["watch/providers"]?.results?.[PROVIDER_REGION];
   const logos = raw.images?.logos ?? [];
+  const isAnime =
+    type === "tv" && raw.original_language === "ja" && (raw.genres ?? []).some((genre) => genre.id === ANIMATION_GENRE);
   return {
     ...toCard(raw, type),
     tagline: raw.tagline ?? "",
@@ -123,6 +130,7 @@ export function toDetails(raw: RawDetails, type: MediaType): TitleDetails {
       rent: toProviders(providers?.rent),
       buy: toProviders(providers?.buy),
     },
+    animeName: isAnime ? (raw.original_name ?? raw.name ?? null) : null,
     seasons: (raw.seasons ?? [])
       .filter((season) => season.season_number > 0 && season.episode_count > 0)
       .map((season) => ({

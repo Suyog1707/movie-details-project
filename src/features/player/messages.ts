@@ -1,5 +1,5 @@
 import { PLAYER_COLOR, PLAYER_ORIGIN } from "@/shared/config";
-import type { PlayableMedia } from "@/shared/episodes";
+import type { AnimeEpisode, PlayableMedia } from "@/shared/episodes";
 
 export type PlayerEvent = {
   event: "play" | "pause" | "timeupdate" | "ended";
@@ -45,9 +45,16 @@ export function parsePlayerMessage(data: unknown): PlayerMessage | null {
  * The player's own next-episode options stay off. It does not report which episode it moved
  * to, so CineVerse changes episodes itself and always knows what is playing.
  */
-export function playerUrl(media: PlayableMedia, options: { progress?: number; autoplay?: boolean } = {}) {
-  const path =
-    media.type === "movie" ? `/movie/${media.id}` : `/tv/${media.id}/${media.season ?? 1}/${media.episode ?? 1}`;
+export function playerUrl(
+  media: PlayableMedia,
+  options: { progress?: number; autoplay?: boolean; anime?: AnimeEpisode | null } = {},
+) {
+  const { anime } = options;
+  const path = anime
+    ? `/anime/${anime.anilistId}/${anime.episode}`
+    : media.type === "movie"
+      ? `/movie/${media.id}`
+      : `/tv/${media.id}/${media.season ?? 1}/${media.episode ?? 1}`;
   const url = new URL(path, PLAYER_ORIGIN);
   url.searchParams.set("color", PLAYER_COLOR);
   const progress = Math.floor(options.progress ?? 0);

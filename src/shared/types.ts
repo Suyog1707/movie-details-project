@@ -46,6 +46,8 @@ export type TitleDetails = MediaCard & {
   cast: Person[];
   crew: Person[];
   trailerKey: string | null;
+  /** The Japanese name of an anime show, used to find it on AniList. Null for everything else. */
+  animeName: string | null;
   providers: { stream: Provider[]; rent: Provider[]; buy: Provider[] };
   seasons: SeasonSummary[];
   recommendations: MediaCard[];

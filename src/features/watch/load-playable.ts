@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { findAnimeEpisode } from "@/server/anilist";
 import { getAvailability } from "@/server/services/library";
 import { getTitle } from "@/server/tmdb/title";
 import { isEpisodeAvailable } from "@/shared/availability";
@@ -19,8 +20,14 @@ export async function loadPlayable(type: MediaType, rawId: string, rawSeason?: s
     const known = title.seasons.find((item) => item.number === season);
     if (!known || episode > known.episodeCount) notFound();
   }
-  const limits = await getAvailability(type, id);
+  const [limits, anime] = await Promise.all([
+    getAvailability(type, id),
+    title.animeName && season && episode
+      ? findAnimeEpisode({ name: title.animeName, year: title.year, seasons: title.seasons }, { season, episode })
+      : null,
+  ]);
   return {
+    anime,
     media: { type, id, season, episode },
     title: title.title,
     seasons: title.seasons,

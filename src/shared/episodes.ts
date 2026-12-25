@@ -4,6 +4,9 @@ import type { MediaType, SeasonSummary } from "./types";
 /** What is playing. Season and episode are set only for shows. */
 export type PlayableMedia = { type: MediaType; id: number; season?: number; episode?: number };
 
+/** An anime episode as the player knows it: AniList has its own ID for each run of a show. */
+export type AnimeEpisode = { anilistId: number; episode: number };
+
 export type EpisodeRef = { season: number; episode: number };
 
 /** The next episode the server has, moving on to later seasons when needed. */
