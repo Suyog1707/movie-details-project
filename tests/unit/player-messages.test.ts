@@ -33,12 +33,12 @@ describe("parsePlayerMessage", () => {
 describe("playerUrl", () => {
   test("film with a start position", () => {
     expect(playerUrl({ type: "movie", id: 1001 }, { progress: 600.9, autoplay: true })).toBe(
-      "http://localhost:4300/movie/1001?color=E50914&progress=600&autoplay=true",
+      "http://localhost:4300/movie/1001?color=121517&progress=600&autoplay=true",
     );
   });
   test("episode, with zero progress left out", () => {
     expect(playerUrl({ type: "tv", id: 2002, season: 2, episode: 3 }, { progress: 0 })).toBe(
-      "http://localhost:4300/tv/2002/2/3?color=E50914",
+      "http://localhost:4300/tv/2002/2/3?color=121517",
     );
   });
 });

@@ -1,12 +1,11 @@
 import type { NextConfig } from "next";
-
-const playerOrigin = process.env.NEXT_PUBLIC_PLAYER_ORIGIN ?? "";
+import { PLAYER_ORIGIN } from "./src/shared/config";
 
 const securityHeaders = [
   {
     key: "Content-Security-Policy",
     value: [
-      `frame-src ${playerOrigin} https://www.youtube-nocookie.com`,
+      `frame-src ${PLAYER_ORIGIN} https://www.youtube-nocookie.com`,
       "frame-ancestors 'self'",
       "object-src 'none'",
       "base-uri 'self'",
