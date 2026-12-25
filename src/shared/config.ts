@@ -10,4 +10,4 @@ export const PLAYER_ORIGIN = originOf(process.env.NEXT_PUBLIC_PLAYER_ORIGIN || "
 export const TMDB_IMAGE_URL =
   process.env.NEXT_PUBLIC_TMDB_IMAGE_URL || "https://image.tmdb.org/t/p";
 /** Six hex digits without "#", as the player's `color` option expects. */
-export const PLAYER_COLOR = "121517";
+export const PLAYER_COLOR = "2E3135";
