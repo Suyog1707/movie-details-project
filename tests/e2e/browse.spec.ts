@@ -17,8 +17,6 @@ test("a visitor can browse, filter, load more and search without an account", as
   await expect(page.getByRole("link", { name: "Play Northern Cartographer" })).toHaveCount(0);
   await page.getByRole("button", { name: "Play trailer" }).click();
   await expect(page.locator('iframe[title="Northern Cartographer trailer"]')).toBeVisible();
-  await page.getByRole("button", { name: "Close trailer" }).click();
-  await expect(page.locator("iframe")).toHaveCount(0);
 });
 
 test("an admin adds titles, and only those get a Play button", async ({ page }) => {

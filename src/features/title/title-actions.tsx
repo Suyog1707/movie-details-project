@@ -8,21 +8,18 @@ import { SavedButton } from "@/features/saved/saved-button";
 import type { SeasonLimit } from "@/shared/availability";
 import { watchHref } from "@/shared/media";
 import type { MediaType } from "@/shared/types";
-import { TrailerButton } from "./trailer";
 
 export function TitleActions({
   type,
   id,
   title,
   limits,
-  trailerKey,
   firstSeason = 1,
 }: {
   type: MediaType;
   id: number;
   title: string;
   limits: SeasonLimit[] | null;
-  trailerKey: string | null;
   firstSeason?: number;
 }) {
   const [error, setError] = useState("");
@@ -35,7 +32,6 @@ export function TitleActions({
             <PiPlayFill aria-hidden className="text-lg" /> Play
           </ButtonLink>
         )}
-        {trailerKey && <TrailerButton videoKey={trailerKey} title={title} main={!limits} />}
         {limits && (
           <StartParty
             media={type === "movie" ? { type, id } : { type, id, season: limits[0]?.season ?? firstSeason, episode: 1 }}
