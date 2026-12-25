@@ -4,7 +4,7 @@ import { publicApi } from "@/server/api";
 import type { Sort } from "@/shared/media";
 
 const query = z.object({
-  type: z.enum(["movie", "tv"]),
+  type: z.enum(["movie", "tv", "anime"]),
   genre: z.coerce.number().int().positive().optional(),
   sort: z.enum(["popular", "rating", "newest"] satisfies Sort[]).default("popular"),
   page: z.coerce.number().int().min(1).max(500).default(1),

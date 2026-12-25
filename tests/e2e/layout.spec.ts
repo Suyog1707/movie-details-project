@@ -19,7 +19,7 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     await addTitles(page, "movie 1001\ntv 2001");
     await expect(page.getByText("titles added.")).toBeVisible();
     await check("admin");
-    for (const name of ["Movies", "Shows", "Party", "Search", "Home"]) {
+    for (const name of ["Movies", "Shows", "Anime", "Party", "Search", "Home"]) {
       await nav(page, name);
       await expect(page.getByRole("link", { name, exact: true }).first()).toHaveAttribute("aria-current", "page");
       await check(name);

@@ -13,6 +13,7 @@ const MOVIE_GENRES = [
 const TV_GENRES = [
   { id: 10759, name: "Action & Adventure" }, { id: 35, name: "Comedy" }, { id: 18, name: "Drama" },
   { id: 10765, name: "Sci-Fi & Fantasy" }, { id: 9648, name: "Mystery" },
+  { id: 16, name: "Animation" },
 ];
 const FIRST = ["Salt", "Paper", "Northern", "Quiet", "Copper", "Glass", "Seven", "Hollow", "Amber", "Last"];
 const SECOND = ["Harbour", "Lanterns", "Signal", "Orchard", "Divers", "Meridian", "Cartographer", "Winter", "Radio", "Tide"];
@@ -95,8 +96,8 @@ function answer(url: URL): unknown {
     return { genres: match[1] === "movie" ? MOVIE_GENRES : TV_GENRES };
   }
   if ((match = path.match(/^\/discover\/(movie|tv)$/))) {
-    const genre = Number(url.searchParams.get("with_genres") ?? 0);
-    const items = all(match[1] as Kind).filter((item) => !genre || item.genre_ids.includes(genre));
+    const genres = (url.searchParams.get("with_genres") ?? "").split(",").filter(Boolean).map(Number);
+    const items = all(match[1] as Kind).filter((item) => genres.every((genre) => item.genre_ids.includes(genre)));
     if (url.searchParams.get("sort_by") === "vote_average.desc") items.sort((a, b) => b.vote_average - a.vote_average);
     return list(items, page);
   }

@@ -57,7 +57,7 @@ is not kept in the history. It opens `/movie/{tmdbId}`,
 `NEXT_PUBLIC_PLAYER_ORIGIN`. Watch parties always use the first two.
 
 To list titles under
-**Ready to play** and to allow watch parties for them, put your username in `ADMIN_USERNAMES`, log in, and open
+**Ready to play**, put your username in `ADMIN_USERNAMES`, log in, and open
 **Manage titles** in the account menu. Add one title per line:
 
 ```
@@ -74,7 +74,8 @@ Without anything after the ID, the whole show counts as available.
   checks this, not only the page.
 - A member can pause their own video. When they play again, they land where the host is.
 - If the host disconnects, the party pauses after 10 seconds and ends 10 minutes later.
-- Joining needs an account. A party is private unless the host makes it public.
+- Joining needs an account. Every room is listed on the Party page. A private one asks for its password.
+- A host who presses Leave hands the room to someone else. The last person out closes it.
 
 Your player should support the commands in [docs/player-commands.md](docs/player-commands.md).
 Without them, parties still work, but viewers see the player reload.

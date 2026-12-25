@@ -87,7 +87,7 @@ const toProviders = (list: RawProvider[] = []): Provider[] =>
   list.map((raw) => ({ id: raw.provider_id, name: raw.provider_name, logo: raw.logo_path ?? null }));
 
 /** TMDB has no anime type: a Japanese animated show counts as one. */
-const ANIMATION_GENRE = 16;
+export const ANIMATION_GENRE = 16;
 
 const KEY_JOBS = ["Director", "Screenplay", "Writer", "Producer", "Original Music Composer"];
 

@@ -1,6 +1,6 @@
 import type { IconType } from "react-icons";
 import {
-  PiBookmarkSimple, PiClockCounterClockwise, PiFilmSlate, PiFilmStrip, PiHeart, PiHouse, PiMagnifyingGlass,
+  PiBookmarkSimple, PiClockCounterClockwise, PiFilmSlate, PiFilmStrip, PiHeart, PiHouse, PiMagnifyingGlass, PiSparkle,
   PiTelevisionSimple, PiUserCircle, PiUsersThree,
 } from "react-icons/pi";
 
@@ -10,6 +10,7 @@ export const MAIN_LINKS: NavLink[] = [
   { href: "/", label: "Home", Icon: PiHouse },
   { href: "/browse/movie", label: "Movies", Icon: PiFilmStrip },
   { href: "/browse/tv", label: "Shows", Icon: PiTelevisionSimple },
+  { href: "/browse/anime", label: "Anime", Icon: PiSparkle },
   { href: "/party", label: "Party", Icon: PiUsersThree },
 ];
 

@@ -3,18 +3,18 @@ import { notFound } from "next/navigation";
 import { BrowseFilters } from "@/features/browse/browse-filters";
 import { LoadMoreGrid } from "@/features/browse/load-more-grid";
 import { browse, getGenres } from "@/server/tmdb";
-import { isMediaType, isSort, parseId } from "@/shared/media";
+import { isBrowseKind, isSort, parseId } from "@/shared/media";
 
-const heading = { movie: "Movies", tv: "Shows" } as const;
+const heading = { movie: "Movies", tv: "Shows", anime: "Anime" } as const;
 
 export async function generateMetadata({ params }: PageProps<"/browse/[type]">): Promise<Metadata> {
   const { type } = await params;
-  return isMediaType(type) ? { title: heading[type] } : {};
+  return isBrowseKind(type) ? { title: heading[type] } : {};
 }
 
 export default async function BrowsePage({ params, searchParams }: PageProps<"/browse/[type]">) {
   const { type } = await params;
-  if (!isMediaType(type)) notFound();
+  if (!isBrowseKind(type)) notFound();
   const query = await searchParams;
   const sort = isSort(query.sort) ? query.sort : "popular";
   const requested = typeof query.genre === "string" ? parseId(query.genre) : null;

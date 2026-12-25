@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { SORTS, type Sort } from "@/shared/media";
-import type { Genre, MediaType } from "@/shared/types";
+import { type BrowseKind, SORTS, type Sort } from "@/shared/media";
+import type { Genre } from "@/shared/types";
 
 export function BrowseFilters({
   type,
@@ -11,7 +11,7 @@ export function BrowseFilters({
   genre,
   sort,
 }: {
-  type: MediaType;
+  type: BrowseKind;
   genres: Genre[];
   genre?: number;
   sort: Sort;

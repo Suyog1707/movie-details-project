@@ -3,6 +3,10 @@ import type { MediaType } from "./types";
 
 export const isMediaType = (value: unknown): value is MediaType => value === "movie" || value === "tv";
 
+/** What the browse pages list. Anime is not a TMDB type: it means Japanese animated shows. */
+export type BrowseKind = MediaType | "anime";
+export const isBrowseKind = (value: unknown): value is BrowseKind => value === "anime" || isMediaType(value);
+
 export const titleHref = (type: MediaType, id: number) => `/${type}/${id}`;
 
 /**
