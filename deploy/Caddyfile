@@ -1,0 +1,11 @@
+# Caddy gets and renews the HTTPS certificate by itself.
+{$REALTIME_DOMAIN} {
+	reverse_proxy {
+		dynamic a realtime 4200 {
+			refresh 5s
+		}
+		lb_policy random
+		lb_try_duration 3s
+		fail_duration 10s
+	}
+}

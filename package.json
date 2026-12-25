@@ -17,7 +17,8 @@
     "db:setup": "tsx --env-file-if-exists=.env.local scripts/db-setup.ts",
     "test:e2e": "playwright test",
     "mock:player": "tsx tools/mock-player/server.ts",
-    "realtime": "tsx --env-file-if-exists=.env.local realtime/index.ts"
+    "realtime": "tsx --env-file-if-exists=.env.local realtime/index.ts",
+    "load-test": "tsx tools/load-test/party.ts"
   },
   "dependencies": {
     "@socket.io/redis-adapter": "^8.3.0",

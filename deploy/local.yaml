@@ -1,0 +1,15 @@
+# MongoDB and Redis for working on your own computer:
+#   docker compose -f deploy/local.yaml up -d
+name: cineverse-local
+
+services:
+  mongo:
+    image: mongo:8
+    ports: ["127.0.0.1:27117:27017"]
+    volumes: ["mongo:/data/db"]
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6390:6379"]
+
+volumes:
+  mongo:
