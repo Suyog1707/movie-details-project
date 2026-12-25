@@ -36,10 +36,10 @@ export async function signIn(page: Page, userName: string, displayName: string) 
   created.add(userName);
 }
 
-export async function openAccountPage(page: Page, name: string) {
+export async function openAccountPage(page: Page, name: string, heading = name) {
   await page.getByRole("button", { name: "Your account" }).click();
   await page.locator("#account-menu").getByRole("link", { name }).click();
-  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
 }
 
 /** Opens a title the way a visitor would: through the search page. */

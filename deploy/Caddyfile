@@ -1,11 +1,35 @@
-# Caddy gets and renews the HTTPS certificate by itself.
-{$REALTIME_DOMAIN} {
-	reverse_proxy {
-		dynamic a realtime 4200 {
-			refresh 5s
+# Tailscale takes care of HTTPS. This only decides which service answers.
+{
+	admin off
+	auto_https off
+	# Tailscale says who the visitor is. The party server counts per address.
+	servers {
+		trusted_proxies static 127.0.0.1/32
+	}
+}
+
+http://:{$ROUTER_PORT} {
+	bind 127.0.0.1
+
+	@party path_regexp ^/socket\.io/
+	handle @party {
+		reverse_proxy {
+			dynamic a cineverse-party 4200 {
+				refresh 5s
+			}
+			lb_policy random
+			lb_try_duration 3s
 		}
-		lb_policy random
-		lb_try_duration 3s
-		fail_duration 10s
+	}
+
+	handle /query {
+		request_body {
+			max_size 512KB
+		}
+		reverse_proxy cineverse-gateway:4250
+	}
+
+	handle {
+		respond 404
 	}
 }

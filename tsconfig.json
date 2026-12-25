@@ -38,6 +38,7 @@
     "*.ts",
     "src",
     "realtime",
+    "gateway",
     "tools",
     "scripts",
     "tests",

@@ -1,26 +1,34 @@
-import type { MediaType, Review as ReviewView } from "@/shared/types";
-import { Review } from "../models/review";
-import { User } from "../models/user";
+import { and, desc, eq } from "drizzle-orm";
+import type { MediaType, Review } from "@/shared/types";
+import { db } from "../db";
+import { reviews, users } from "../schema";
 
-export async function listReviews(mediaType: MediaType, mediaId: number): Promise<ReviewView[]> {
-  const reviews = await Review.find({ mediaType, mediaId }).sort({ createdAt: -1 }).limit(50).lean();
-  const users = await User.find({ _id: { $in: reviews.map((review) => review.user) } })
-    .select("displayName")
-    .lean();
-  const names = new Map(users.map((user) => [String(user._id), user.displayName]));
-  return reviews.map((review) => ({
-    id: String(review._id),
-    author: { id: String(review.user), name: names.get(String(review.user)) ?? "Deleted user" },
-    content: review.content,
-    createdAt: review.createdAt.toISOString(),
+export async function listReviews(type: MediaType, id: number): Promise<Review[]> {
+  const rows = await db()
+    .select({ userId: users.id, name: users.displayName, content: reviews.content, createdAt: reviews.createdAt })
+    .from(reviews)
+    .innerJoin(users, eq(users.id, reviews.userId))
+    .where(and(eq(reviews.mediaType, type), eq(reviews.mediaId, id)))
+    .orderBy(desc(reviews.createdAt))
+    .limit(50);
+  return rows.map(({ userId, name, content, createdAt }) => ({
+    id: userId,
+    author: { id: userId, name },
+    content,
+    createdAt: createdAt.toISOString(),
   }));
 }
 
 /** Each user has one review per title, so saving again edits it. */
-export async function saveReview(user: string, mediaType: MediaType, mediaId: number, content: string) {
-  await Review.updateOne({ user, mediaType, mediaId }, { $set: { content } }, { upsert: true });
+export async function saveReview(userId: string, mediaType: MediaType, mediaId: number, content: string) {
+  await db()
+    .insert(reviews)
+    .values({ userId, mediaType, mediaId, content })
+    .onConflictDoUpdate({ target: [reviews.userId, reviews.mediaType, reviews.mediaId], set: { content } });
 }
 
-export async function deleteReview(user: string, mediaType: MediaType, mediaId: number) {
-  await Review.deleteOne({ user, mediaType, mediaId });
+export async function deleteReview(userId: string, type: MediaType, id: number) {
+  await db()
+    .delete(reviews)
+    .where(and(eq(reviews.userId, userId), eq(reviews.mediaType, type), eq(reviews.mediaId, id)));
 }

@@ -5,7 +5,7 @@ const video = (page: Page) => page.frameLocator('iframe[src*="localhost:4300"]')
 const position = (page: Page) => video(page).evaluate((element: HTMLVideoElement) => element.currentTime);
 
 test.beforeEach(async ({ page }) => {
-  await signIn(page, "demo_admin", "Asha Admin");
+  await signIn(page, "watch_admin", "Wren Admin");
   await addTitles(page, "movie 1001\ntv 2001 1, 2:2");
   await expect(page.getByText("2 titles added.")).toBeVisible();
 });

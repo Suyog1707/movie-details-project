@@ -7,4 +7,5 @@ const query = z.object({ page: z.coerce.number().int().min(1).max(1000).default(
 export const GET = publicApi(async (request) => {
   const { page } = query.parse(Object.fromEntries(new URL(request.url).searchParams));
   return getLibraryPage(page);
-});
+  // Short, so titles an admin adds or removes show up soon.
+}, 30);

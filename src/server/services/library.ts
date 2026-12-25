@@ -1,9 +1,9 @@
+import { and, desc, eq } from "drizzle-orm";
 import { revalidateTag, unstable_cache } from "next/cache";
 import type { SeasonLimit, TitleLine } from "@/shared/availability";
 import type { MediaCard, MediaPage, MediaType } from "@/shared/types";
-import { connectDb } from "../db";
-import type { Snapshot } from "../models/snapshot";
-import { Title } from "../models/title";
+import { db } from "../db";
+import { titles } from "../schema";
 import { getTitle } from "../tmdb/title";
 
 const TAG = "titles";
@@ -12,24 +12,17 @@ const PAGE_SIZE = 24;
 type Entry = { type: MediaType; id: number; limits: SeasonLimit[] };
 const keyOf = (type: MediaType, id: number) => `${type}:${id}`;
 
-const toLimits = (limits: { season: number; lastEpisode?: number | null }[] = []): SeasonLimit[] =>
-  limits.map(({ season, lastEpisode }) => (lastEpisode ? { season, lastEpisode } : { season }));
+type Snapshot = Pick<MediaCard, "title" | "year" | "poster" | "backdrop" | "rating">;
 
-export function snapshotToCard(type: MediaType, id: number, data: Snapshot): MediaCard {
-  return {
-    type,
-    id,
-    title: data.title ?? "Untitled",
-    year: data.year ?? "",
-    overview: "",
-    poster: data.poster ?? null,
-    backdrop: data.backdrop ?? null,
-    rating: data.rating ?? 0,
-    genreIds: [],
-  };
-}
+export const snapshotToCard = (row: Snapshot & { mediaType: MediaType; mediaId: number }): MediaCard => ({
+  type: row.mediaType,
+  id: row.mediaId,
+  ...cardToSnapshot(row),
+  overview: "",
+  genreIds: [],
+});
 
-export const cardToSnapshot = ({ title, year, poster, backdrop, rating }: MediaCard): Snapshot => ({
+export const cardToSnapshot = ({ title, year, poster, backdrop, rating }: Snapshot): Snapshot => ({
   title,
   year,
   poster,
@@ -39,15 +32,8 @@ export const cardToSnapshot = ({ title, year, poster, backdrop, rating }: MediaC
 
 /** Every available title, shared by all visitors. Refreshed when an admin changes the list. */
 const readEntries = unstable_cache(
-  async (): Promise<Entry[]> => {
-    await connectDb();
-    const titles = await Title.find().select("mediaType mediaId limits -_id").lean();
-    return titles.map((title) => ({
-      type: title.mediaType,
-      id: title.mediaId,
-      limits: toLimits(title.limits),
-    }));
-  },
+  async (): Promise<Entry[]> =>
+    db().select({ type: titles.mediaType, id: titles.mediaId, limits: titles.limits }).from(titles),
   ["available-titles"],
   { tags: [TAG], revalidate: 600 },
 );
@@ -71,17 +57,17 @@ export const markPage = async (page: MediaPage): Promise<MediaPage> => ({
 
 export const getLibraryPage = unstable_cache(
   async (page: number): Promise<MediaPage> => {
-    await connectDb();
-    const [titles, total] = await Promise.all([
-      Title.find()
-        .sort({ createdAt: -1, _id: -1 })
-        .skip((page - 1) * PAGE_SIZE)
+    const [rows, total] = await Promise.all([
+      db()
+        .select()
+        .from(titles)
+        .orderBy(desc(titles.createdAt), desc(titles.mediaId))
         .limit(PAGE_SIZE)
-        .lean(),
-      Title.countDocuments(),
+        .offset((page - 1) * PAGE_SIZE),
+      db().$count(titles),
     ]);
     return {
-      items: titles.map((title) => ({ ...snapshotToCard(title.mediaType, title.mediaId, title), available: true })),
+      items: rows.map((row) => ({ ...snapshotToCard(row), available: true })),
       page,
       totalPages: Math.ceil(total / PAGE_SIZE),
     };
@@ -105,11 +91,11 @@ export async function addTitles(lines: TitleLine[]) {
         failed.push(`${type} ${id}: ${title === null ? "not on TMDB" : "TMDB did not answer, try again"}`);
         continue;
       }
-      await Title.updateOne(
-        { mediaType: type, mediaId: id },
-        { $set: { ...cardToSnapshot(title), limits } },
-        { upsert: true },
-      );
+      const values = { ...cardToSnapshot(title), limits };
+      await db()
+        .insert(titles)
+        .values({ mediaType: type, mediaId: id, ...values })
+        .onConflictDoUpdate({ target: [titles.mediaType, titles.mediaId], set: values });
       added++;
     }
   };
@@ -119,17 +105,13 @@ export async function addTitles(lines: TitleLine[]) {
 }
 
 export async function removeTitle(type: MediaType, id: number) {
-  await Title.deleteOne({ mediaType: type, mediaId: id });
+  await db().delete(titles).where(and(eq(titles.mediaType, type), eq(titles.mediaId, id)));
   refreshLibrary();
 }
 
-export async function listTitlesForAdmin() {
-  const titles = await Title.find().sort({ createdAt: -1 }).limit(2000).lean();
-  return titles.map((title) => ({
-    type: title.mediaType,
-    id: title.mediaId,
-    title: title.title ?? "Untitled",
-    year: title.year ?? "",
-    limits: toLimits(title.limits),
-  }));
-}
+export const listTitlesForAdmin = () =>
+  db()
+    .select({ type: titles.mediaType, id: titles.mediaId, title: titles.title, year: titles.year, limits: titles.limits })
+    .from(titles)
+    .orderBy(desc(titles.createdAt), desc(titles.mediaId))
+    .limit(2000);

@@ -22,7 +22,6 @@ const config: NextConfig = {
   poweredByHeader: false,
   // TMDB already serves resized images from its CDN, so Next does not re-process them.
   images: { loader: "custom", loaderFile: "./src/lib/image-loader.ts" },
-  serverExternalPackages: ["mongoose"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

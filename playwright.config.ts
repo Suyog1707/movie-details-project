@@ -1,10 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
-import { e2eEnv } from "./tests/e2e/env.ts";
+import { e2eEnv, e2eSiteEnv } from "./tests/e2e/env.ts";
 
-const server = (command: string, url: string) => ({
+const server = (command: string, url: string, env = e2eEnv) => ({
   command,
   url,
-  env: e2eEnv,
+  env,
   reuseExistingServer: true,
   timeout: 60_000,
 });
@@ -28,6 +28,7 @@ export default defineConfig({
     server("npm run mock:tmdb", "http://localhost:4400/3/genre/movie/list"),
     server("npm run mock:player", "http://localhost:4300/movie/1"),
     server("npm run realtime", "http://localhost:4200/health"),
-    server("npm run start", "http://localhost:3200/login"),
+    server("npm run gateway", "http://localhost:4250/health"),
+    server("npm run start", "http://localhost:3200/login", e2eSiteEnv),
   ],
 });

@@ -4,6 +4,8 @@ export class ApiError extends Error {
     readonly status: number,
     message: string,
     readonly fields?: Record<string, string>,
+    /** Seconds to wait before trying again. */
+    readonly retryAfter?: number,
   ) {
     super(message);
   }

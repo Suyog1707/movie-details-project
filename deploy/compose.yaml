@@ -1,55 +1,96 @@
-# The watch party server for your own machine: two copies, Redis and HTTPS.
+# CineVerse on your own server: the party server (two copies) and the database gateway.
 #
-# Start or update, from the repo root:
 #   docker compose --env-file .env.production -f deploy/compose.yaml up -d --build
 #
-# .env.production needs the [realtime] values from .env.example, plus REALTIME_DOMAIN.
+# It uses the Postgres, Redis and Tailscale containers you already have, changes none of
+# them, and opens no port on the server. README.md explains the one-time steps.
 name: cineverse
 
+x-app: &app
+  image: cineverse-server
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+  networks: [tailscale, database]
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  logging:
+    options: { max-size: 10m, max-file: "3" }
+
 services:
-  realtime:
-    build:
-      context: ..
-      dockerfile: deploy/realtime.Dockerfile
+  # Creates or updates the tables, then stops. The others wait for it.
+  db-setup:
+    <<: *app
+    command: node db-setup.mjs
+    restart: "no"
     environment:
-      MONGODB_URL: ${MONGODB_URL:?}
+      DATABASE_URL: ${DATABASE_URL:?}
+
+  gateway:
+    <<: *app
+    command: node gateway.mjs
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?}
+      DATABASE_GATEWAY_SECRET: ${DATABASE_GATEWAY_SECRET:?}
+      GATEWAY_PORT: 4250
+    networks:
+      tailscale: { aliases: [cineverse-gateway] }
+      database: {}
+    mem_limit: 512m
+    healthcheck: &health
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4250/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+    depends_on:
+      db-setup: { condition: service_completed_successfully }
+
+  party:
+    <<: *app
+    command: node party.mjs
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?}
+      REDIS_URL: ${REDIS_URL:?}
       REALTIME_TICKET_SECRET: ${REALTIME_TICKET_SECRET:?}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?}
       PARTY_MAX_MEMBERS: ${PARTY_MAX_MEMBERS:-50}
-      REDIS_URL: redis://redis:6379
+      REALTIME_MAX_CONNECTIONS: ${REALTIME_MAX_CONNECTIONS:-5000}
       REALTIME_PORT: 4200
     deploy:
       # All party state is in Redis, so more copies need no other change.
       replicas: ${REALTIME_COPIES:-2}
-    ulimits:
-      nofile: 65536
-    depends_on:
-      redis:
-        condition: service_healthy
-    restart: unless-stopped
-
-  redis:
-    image: redis:7-alpine
-    command: redis-server --save "" --appendonly no --maxmemory 256mb --maxmemory-policy noeviction
+    networks:
+      tailscale: { aliases: [cineverse-party] }
+      database: {}
+    ulimits: { nofile: 65536 }
+    mem_limit: 1g
     healthcheck:
-      test: redis-cli ping
-      interval: 5s
-    restart: unless-stopped
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4200/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+    depends_on:
+      db-setup: { condition: service_completed_successfully }
 
-  # Leave this service out if your server already has a web server with HTTPS on ports 80 and 443.
-  caddy:
+  # Listens only on 127.0.0.1 inside your Tailscale container, which passes visitors on to it.
+  router:
     image: caddy:2-alpine
+    network_mode: container:${TAILSCALE_CONTAINER:?}
     environment:
-      REALTIME_DOMAIN: ${REALTIME_DOMAIN:?}
-    ports:
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
+      ROUTER_PORT: ${ROUTER_PORT:-4280}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-    depends_on:
-      - realtime
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options: { max-size: 10m, max-file: "3" }
+    depends_on: [gateway, party]
 
-volumes:
-  caddy-data:
+networks:
+  # The Docker networks your containers are already on.
+  tailscale:
+    name: ${TAILSCALE_NETWORK:?}
+    external: true
+  database:
+    name: ${DATABASE_NETWORK:?}
+    external: true

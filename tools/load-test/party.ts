@@ -9,11 +9,12 @@
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
-import mongoose from "mongoose";
 import { io, type Socket } from "socket.io-client";
-import { Party } from "@/server/models/party";
+import { closeDb, db } from "@/server/db";
 import { signTicket } from "@/server/realtime-ticket";
+import { parties, users } from "@/server/schema";
 import type { ClientEvents, ServerEvents } from "@/shared/party";
+import { prepareTestDatabase } from "../test-database.ts";
 
 const PEOPLE = Number(process.env.PEOPLE ?? 2000);
 const ROOMS = Number(process.env.ROOMS ?? 200);
@@ -23,7 +24,7 @@ const PORTS = [4210, 4211];
 const JOIN_AT_ONCE = 100;
 
 const env = {
-  MONGODB_URL: "mongodb://localhost:27117/cineverse_load",
+  DATABASE_URL: "postgres://cineverse:cineverse@localhost:5434/cineverse_load",
   REDIS_URL: "redis://localhost:6390/2",
   REALTIME_TICKET_SECRET: "load-test-only-secret-load-test-only-secret",
   ALLOWED_ORIGINS: ORIGIN,
@@ -42,6 +43,7 @@ function summary(values: number[]) {
   return `half within ${at(0.5)} ms, 95% within ${at(0.95)} ms, 99% within ${at(0.99)} ms, slowest ${at(1)} ms`;
 }
 
+await prepareTestDatabase(env.DATABASE_URL);
 const servers = PORTS.map((port) =>
   spawn(process.execPath, ["--import", "tsx", "realtime/index.ts"], {
     env: { ...process.env, REALTIME_PORT: String(port) },
@@ -65,17 +67,20 @@ for (const port of PORTS) {
   }
 }
 
-await mongoose.connect(env.MONGODB_URL);
-await Party.createIndexes();
 const run = Math.random().toString(36).replace(/[^a-z2-9]/g, "").slice(0, 5).padEnd(5, "x");
 const letters = "abcdefghij";
 const codeOf = (room: number) => run + String(room).padStart(5, "0").replace(/\d/g, (digit) => letters[Number(digit)]!);
-const idOf = (person: number) => (person + 1).toString(16).padStart(24, "0");
+const idOf = (person: number) => `00000000-0000-4000-8000-${person.toString(16).padStart(12, "0")}`;
 
-await Party.insertMany(
+await db().insert(users).values(
   Array.from({ length: ROOMS }, (_, room) => ({
-    code: codeOf(room), host: idOf(room), hostName: `Person ${room}`, isPublic: false,
-    mediaType: "movie", mediaId: 1, title: "Load test", activeAt: new Date(),
+    id: idOf(room), userName: `person_${room}`, displayName: `Person ${room}`, passwordHash: "x",
+  })),
+);
+await db().insert(parties).values(
+  Array.from({ length: ROOMS }, (_, room) => ({
+    code: codeOf(room), hostId: idOf(room), hostName: `Person ${room}`, isPublic: false,
+    mediaType: "movie" as const, mediaId: 1, title: "Load test",
   })),
 );
 
@@ -163,5 +168,5 @@ Server processor     ${after.map((item, index) => `${(((item.cpuTicks - before[i
 // Hosts end their parties, which also removes the test records.
 await Promise.all(Array.from({ length: ROOMS }, (_, room) => ask(clients[room]!, "party:end")));
 clients.forEach((client) => client.disconnect());
-await mongoose.disconnect();
+await closeDb();
 process.exit(failures.size || dropped || delays.length < expected ? 1 : 0);

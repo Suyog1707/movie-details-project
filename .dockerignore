@@ -3,5 +3,8 @@
 !package-lock.json
 !tsconfig.json
 !realtime
+!gateway
+!drizzle
+!scripts/db-setup.ts
 !src/server
 !src/shared

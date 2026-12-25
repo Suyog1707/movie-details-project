@@ -72,7 +72,7 @@ export type ServerEvents = {
 
 export const CHAT_MAX_LENGTH = 500;
 
-const userId = z.string().regex(/^[a-f0-9]{24}$/);
+const userId = z.uuid();
 export const partyCode = z.string().regex(/^[a-z2-9]{10}$/);
 export const joinInput = z.object({ code: partyCode });
 export const controlInput = z.object({

@@ -3,8 +3,15 @@ import { addTitles, openTitle, signIn } from "./helpers";
 
 const MAX_OFF = 1.5;
 const video = (page: Page) => page.frameLocator('iframe[src*="localhost:4300"]').locator("video");
-const read = (page: Page) =>
-  video(page).evaluate((element: HTMLVideoElement) => ({ time: element.currentTime, paused: element.paused }));
+async function read(page: Page): Promise<{ time: number; paused: boolean }> {
+  try {
+    return await video(page).evaluate((element: HTMLVideoElement) => ({ time: element.currentTime, paused: element.paused }));
+  } catch (error) {
+    // Without commands the site reloads the player to follow the host. Read the new one then.
+    if (!String(error).includes("detached")) throw error;
+    return read(page);
+  }
+}
 const jump = (page: Page, time: number) =>
   video(page).evaluate((element: HTMLVideoElement, to) => {
     element.currentTime = to;
@@ -147,6 +154,8 @@ test("chat, episodes, hand over, remove and end", async ({ browser }) => {
   await expect(friend.getByText("You paused.")).toBeVisible();
   await host.getByRole("combobox", { name: "Season" }).selectOption({ value: "2" });
   await host.getByRole("combobox", { name: "Episode" }).selectOption({ value: "2" });
+  await expect(friend.locator('iframe[src*="/tv/2001/1/2"]')).toBeVisible();
+  await host.getByRole("button", { name: "Play episode" }).click();
   await expect(friend.locator('iframe[src*="/tv/2001/2/2"]')).toBeVisible();
   await friend.waitForTimeout(2000);
   expect((await read(friend)).paused).toBe(true);

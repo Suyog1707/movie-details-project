@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+import { TEST_DATABASE_URL } from "./tests/integration/setup.ts";
 
 const alias = { "@": fileURLToPath(new URL("./src", import.meta.url)) };
 
@@ -12,10 +13,11 @@ export default defineConfig({
         test: {
           name: "integration",
           include: ["tests/integration/**/*.test.ts"],
+          globalSetup: "tests/integration/setup.ts",
           testTimeout: 20_000,
           hookTimeout: 20_000,
           env: {
-            MONGODB_URL: "mongodb://localhost:27117/cineverse_test",
+            DATABASE_URL: TEST_DATABASE_URL,
             REDIS_URL: "redis://localhost:6390/1",
             REALTIME_TICKET_SECRET: "test-only-secret-test-only-secret-0000",
             ALLOWED_ORIGINS: "http://localhost:3200",

@@ -1,15 +1,19 @@
-# MongoDB and Redis for working on your own computer:
+# Postgres and Redis for working on your own computer:
 #   docker compose -f deploy/local.yaml up -d
 name: cineverse-local
 
 services:
-  mongo:
-    image: mongo:8
-    ports: ["127.0.0.1:27117:27017"]
-    volumes: ["mongo:/data/db"]
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: cineverse
+      POSTGRES_PASSWORD: cineverse
+      POSTGRES_DB: cineverse
+    ports: ["127.0.0.1:5434:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
   redis:
     image: redis:7-alpine
     ports: ["127.0.0.1:6390:6379"]
 
 volumes:
-  mongo:
+  postgres:
