@@ -11,9 +11,12 @@
     "build": "next build",
     "start": "next start -p 3200",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src realtime tools tests",
+    "lint": "eslint src realtime tools tests scripts",
     "test": "vitest run",
-    "mock:tmdb": "tsx tools/mock-tmdb/server.ts"
+    "mock:tmdb": "tsx tools/mock-tmdb/server.ts",
+    "db:setup": "tsx --env-file-if-exists=.env.local scripts/db-setup.ts",
+    "test:e2e": "playwright test",
+    "mock:player": "tsx tools/mock-player/server.ts"
   },
   "dependencies": {
     "@socket.io/redis-adapter": "^8.3.0",

@@ -1,5 +1,5 @@
 import type { IconType } from "react-icons";
-import { PiUserCircle } from "react-icons/pi";
+import { PiBookmarkSimple, PiFilmSlate, PiUserCircle } from "react-icons/pi";
 
 export const MAIN_LINKS: { href: string; label: string }[] = [
   { href: "/", label: "Home" },
@@ -8,5 +8,7 @@ export const MAIN_LINKS: { href: string; label: string }[] = [
 ];
 
 export const ACCOUNT_LINKS: { href: string; label: string; Icon: IconType; adminOnly?: boolean }[] = [
+  { href: "/watchlist", label: "Watchlist", Icon: PiBookmarkSimple },
   { href: "/profile", label: "Profile", Icon: PiUserCircle },
+  { href: "/admin", label: "Manage titles", Icon: PiFilmSlate, adminOnly: true },
 ];

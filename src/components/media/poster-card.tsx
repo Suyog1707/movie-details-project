@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { PiStarFill } from "react-icons/pi";
+import { PiPlayFill, PiStarFill } from "react-icons/pi";
 import { titleHref, typeLabel } from "@/shared/media";
 import type { MediaCard } from "@/shared/types";
 
@@ -16,7 +15,7 @@ export function Rating({ value }: { value: number }) {
   );
 }
 
-export function PosterCard({ item, badge, priority }: { item: MediaCard; badge?: ReactNode; priority?: boolean }) {
+export function PosterCard({ item, priority }: { item: MediaCard; priority?: boolean }) {
   return (
     // Prefetch is off: a page shows dozens of cards, and each prefetch would call TMDB.
     <Link href={titleHref(item.type, item.id)} prefetch={false} className="group block rounded-card">
@@ -31,7 +30,11 @@ export function PosterCard({ item, badge, priority }: { item: MediaCard; badge?:
             className="object-cover transition duration-300 group-hover:scale-[1.04] group-hover:brightness-110"
           />
         )}
-        {badge}
+        {item.available && (
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-canvas/85 px-2 py-1 text-xs font-semibold backdrop-blur-sm">
+            <PiPlayFill aria-hidden className="text-brand-soft" /> Ready to play
+          </span>
+        )}
       </div>
       <p className="mt-2.5 truncate text-sm font-medium">{item.title}</p>
       <p className="mt-0.5 flex items-center gap-2 text-xs text-ink-mute">

@@ -19,6 +19,8 @@ export type MediaCard = {
   backdrop: string | null;
   rating: number;
   genreIds: number[];
+  /** True when the video server has it. */
+  available?: boolean;
 };
 
 export type Genre = { id: number; name: string };
@@ -50,3 +52,10 @@ export type TitleDetails = MediaCard & {
 };
 
 export type MediaPage = { items: MediaCard[]; page: number; totalPages: number };
+
+export type Review = {
+  id: string;
+  author: { id: string; name: string };
+  content: string;
+  createdAt: string;
+};

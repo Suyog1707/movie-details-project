@@ -3,7 +3,10 @@ import { PosterCard } from "@/components/media/poster-card";
 import { ButtonLink } from "@/components/ui/button";
 import { Hero } from "@/features/home/hero";
 import { TopTen } from "@/features/home/top-ten";
+import { WatchlistRow } from "@/features/watchlist/watchlist-row";
+import { getLibraryPage } from "@/server/services/library";
 import { getGenres, getList } from "@/server/tmdb";
+import { watchHref } from "@/shared/media";
 import type { MediaCard } from "@/shared/types";
 
 export const revalidate = 3600;
@@ -16,10 +19,11 @@ const orEmpty = (list: Promise<MediaCard[]>) =>
   });
 
 export default async function HomePage() {
-  const [trending, movieGenres, showGenres, ...lists] = await Promise.all([
+  const [trending, movieGenres, showGenres, library, ...lists] = await Promise.all([
     getList("/trending/all/week"),
     getGenres("movie"),
     getGenres("tv"),
+    getLibraryPage(1),
     orEmpty(getList("/movie/popular", "movie")),
     orEmpty(getList("/tv/on_the_air", "tv")),
     orEmpty(getList("/movie/top_rated", "movie")),
@@ -35,10 +39,11 @@ export default async function HomePage() {
     .map((item) => ({
       ...item,
       genres: item.genreIds.slice(0, 2).flatMap((id) => genreNames.get(id) ?? []),
-      playHref: null,
+      playHref: item.available ? watchHref(item.type, item.id) : null,
     }));
 
   const rows = [
+    { title: "Ready to play", href: "/library", items: library.items },
     { title: "Popular movies", href: "/browse/movie", items: popularMovies },
     { title: "Shows airing now", href: "/browse/tv", items: airingShows },
     { title: "Top rated movies", href: "/browse/movie?sort=rating", items: topMovies },
@@ -49,6 +54,7 @@ export default async function HomePage() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-12 pt-2">
       <Hero slides={slides} />
+      <WatchlistRow />
       <TopTen items={trending} />
       {rows.map(
         ({ title, href, items }) =>

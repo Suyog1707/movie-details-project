@@ -28,3 +28,7 @@ export const passwordSchema = z.object({
   currentPassword: z.string().min(1, "Enter your current password").max(128),
   newPassword,
 });
+
+export const reviewSchema = z.object({
+  content: z.string().trim().min(3, "Write at least 3 characters").max(2000, "Use at most 2000 characters"),
+});

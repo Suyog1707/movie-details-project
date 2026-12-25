@@ -1,6 +1,6 @@
 import { publicApi } from "@/server/api";
 import { ApiError } from "@/server/api-error";
-import { getSeason } from "@/server/tmdb";
+import { getSeason } from "@/server/tmdb/title";
 import { parseId } from "@/shared/media";
 
 export const GET = publicApi<{ params: Promise<{ id: string; season: string }> }>(

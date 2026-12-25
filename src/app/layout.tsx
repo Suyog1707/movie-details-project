@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { UserProvider } from "@/features/account/user-provider";
+import { WatchlistProvider } from "@/features/watchlist/watchlist-provider";
 import { SITE_NAME, SITE_URL } from "@/shared/config";
 import "./globals.css";
 
@@ -29,11 +30,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <UserProvider>
-          <SiteHeader />
-          <main id="main" className="flex-1">
-            {children}
-          </main>
-          <SiteFooter />
+          <WatchlistProvider>
+            <SiteHeader />
+            <main id="main" className="flex-1">
+              {children}
+            </main>
+            <SiteFooter />
+          </WatchlistProvider>
         </UserProvider>
       </body>
     </html>

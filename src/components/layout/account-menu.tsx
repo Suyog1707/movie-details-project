@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { PiCaretDownBold } from "react-icons/pi";
+import { PiCaretDownBold, PiSignOut } from "react-icons/pi";
 import { useUser } from "@/features/account/user-provider";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonLink } from "@/components/ui/button";
@@ -83,9 +83,12 @@ export function AccountMenu() {
               </Link>
             ))}
           </nav>
-          <button type="button" onClick={logout} className={`${item} mt-2 border-t border-line`}>
-            Log out
-          </button>
+          <div className="mt-2 border-t border-line pt-2">
+            <button type="button" onClick={logout} className={item}>
+              <PiSignOut aria-hidden className="text-lg" />
+              Log out
+            </button>
+          </div>
         </div>
       )}
     </div>

@@ -4,11 +4,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MediaRow, PosterItem } from "@/components/media/media-row";
 import { PosterCard, Rating } from "@/components/media/poster-card";
-import { getTitle } from "@/server/tmdb";
+import { getAvailability, markAvailable } from "@/server/services/library";
+import { getTitle } from "@/server/tmdb/title";
 import { TMDB_IMAGE_URL } from "@/shared/config";
 import { formatRuntime, parseId } from "@/shared/media";
 import type { MediaType, Person, Provider } from "@/shared/types";
+import { ReviewSection } from "@/features/reviews/review-section";
 import { EpisodeList } from "./episode-list";
+import { TitleActions } from "./title-actions";
 import { Trailer } from "./trailer";
 
 async function load(type: MediaType, rawId: string) {
@@ -29,6 +32,10 @@ export async function titleMetadata(type: MediaType, rawId: string): Promise<Met
 
 export async function TitlePage({ type, id }: { type: MediaType; id: string }) {
   const title = await load(type, id);
+  const [limits, recommendations] = await Promise.all([
+    getAvailability(type, title.id),
+    markAvailable(title.recommendations),
+  ]);
   const facts = [
     title.year,
     type === "movie"
@@ -76,20 +83,23 @@ export async function TitlePage({ type, id }: { type: MediaType; id: string }) {
               ))}
             </p>
             {title.overview && <p className="mt-4 max-w-[65ch] text-pretty text-ink-soft">{title.overview}</p>}
+            <TitleActions type={type} id={title.id} title={title.title} limits={limits} />
           </div>
         </div>
       </header>
 
-      {type === "tv" && title.seasons.length > 0 && <EpisodeList showId={title.id} seasons={title.seasons} />}
+      {type === "tv" && title.seasons.length > 0 && <EpisodeList showId={title.id} seasons={title.seasons} limits={limits} />}
 
       {title.cast.length > 0 && <PeopleRow heading="Cast" people={title.cast} />}
       {title.trailerKey && <Trailer videoKey={title.trailerKey} title={title.title} />}
       {title.crew.length > 0 && <PeopleRow heading="Crew" people={title.crew} />}
       <Providers providers={title.providers} />
 
-      {title.recommendations.length > 0 && (
+      <ReviewSection type={type} id={title.id} />
+
+      {recommendations.length > 0 && (
         <MediaRow title="You might also like">
-          {title.recommendations.map((item) => (
+          {recommendations.map((item) => (
             <PosterItem key={item.id}>
               <PosterCard item={item} />
             </PosterItem>
