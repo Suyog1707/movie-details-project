@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { revalidateTag, unstable_cache } from "next/cache";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import type { SeasonLimit, TitleLine } from "@/shared/availability";
 import type { MediaCard, MediaPage, MediaType } from "@/shared/types";
 import { db } from "../db";
@@ -30,13 +31,26 @@ export const cardToSnapshot = ({ title, year, poster, backdrop, rating }: Snapsh
   rating,
 });
 
+/**
+ * A build prerenders pages that list titles, and must not fail because the database server is
+ * away. Running pages keep the error, so Next goes on showing their last good copy.
+ */
+const unlessBuilding = <T>(work: Promise<T>, fallback: T) =>
+  work.catch((error) => {
+    if (process.env.NEXT_PHASE !== PHASE_PRODUCTION_BUILD) throw error;
+    console.error("Building without the title list:", error);
+    return fallback;
+  });
+
 /** Every available title, shared by all visitors. Refreshed when an admin changes the list. */
-const readEntries = unstable_cache(
+const cachedEntries = unstable_cache(
   async (): Promise<Entry[]> =>
     db().select({ type: titles.mediaType, id: titles.mediaId, limits: titles.limits }).from(titles),
   ["available-titles"],
   { tags: [TAG], revalidate: 600 },
 );
+
+const readEntries = () => unlessBuilding(cachedEntries(), []);
 
 /** Returns the season limits when the server has the title, or null when it does not. */
 export async function getAvailability(type: MediaType, id: number) {
@@ -55,7 +69,7 @@ export const markPage = async (page: MediaPage): Promise<MediaPage> => ({
   items: await markAvailable(page.items),
 });
 
-export const getLibraryPage = unstable_cache(
+const cachedLibraryPage = unstable_cache(
   async (page: number): Promise<MediaPage> => {
     const [rows, total] = await Promise.all([
       db()
@@ -75,6 +89,9 @@ export const getLibraryPage = unstable_cache(
   ["library-page"],
   { tags: [TAG], revalidate: 600 },
 );
+
+export const getLibraryPage = (page: number) =>
+  unlessBuilding(cachedLibraryPage(page), { items: [], page, totalPages: 0 });
 
 const refreshLibrary = () => revalidateTag(TAG, { expire: 0 });
 
