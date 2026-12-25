@@ -13,6 +13,7 @@ import { Review } from "@/server/models/review";
 import { Session } from "@/server/models/session";
 import { Title } from "@/server/models/title";
 import { User } from "@/server/models/user";
+import { WatchProgress } from "@/server/models/watch-progress";
 
 const removeDuplicates = process.argv.includes("--remove-duplicates");
 
@@ -53,6 +54,7 @@ const models: Pick<typeof User, "createIndexes" | "collection">[] = [
   Favorite,
   Review,
   Title,
+  WatchProgress,
 ];
 for (const model of models) {
   await model.createIndexes();

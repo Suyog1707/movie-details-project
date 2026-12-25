@@ -3,6 +3,7 @@ import { PosterCard } from "@/components/media/poster-card";
 import { ButtonLink } from "@/components/ui/button";
 import { Hero } from "@/features/home/hero";
 import { TopTen } from "@/features/home/top-ten";
+import { ContinueRow } from "@/features/history/continue-row";
 import { WatchlistRow } from "@/features/watchlist/watchlist-row";
 import { getLibraryPage } from "@/server/services/library";
 import { getGenres, getList } from "@/server/tmdb";
@@ -54,6 +55,7 @@ export default async function HomePage() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-12 pt-2">
       <Hero slides={slides} />
+      <ContinueRow />
       <WatchlistRow />
       <TopTen items={trending} />
       {rows.map(

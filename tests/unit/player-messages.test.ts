@@ -1,0 +1,42 @@
+import { describe, expect, test } from "vitest";
+import { parsePlayerMessage, playerUrl } from "@/features/player/messages";
+
+describe("parsePlayerMessage", () => {
+  test("reads the documented event", () => {
+    const text = JSON.stringify({ type: "PLAYER_EVENT", event: "timeupdate", currentTime: 184.2, duration: 5400 });
+    expect(parsePlayerMessage(text)).toEqual({ kind: "event", event: "timeupdate", currentTime: 184.2, duration: 5400 });
+  });
+  test("a missing duration becomes 0", () => {
+    const text = '{"type":"PLAYER_EVENT","event":"play","currentTime":1,"duration":null}';
+    expect(parsePlayerMessage(text)).toMatchObject({ duration: 0 });
+  });
+  test("ready counts only with command support", () => {
+    expect(parsePlayerMessage('{"type":"PLAYER_READY","commands":true}')).toEqual({ kind: "ready" });
+    expect(parsePlayerMessage('{"type":"PLAYER_READY"}')).toBeNull();
+  });
+  test.each([
+    "not json",
+    "null",
+    "5",
+    '{"type":"MEDIA_DATA","data":"{}"}',
+    '{"type":"PLAYER_EVENT","event":"explode","currentTime":1,"duration":2}',
+    '{"type":"PLAYER_EVENT","event":"play","currentTime":"1","duration":2}',
+    '{"type":"PLAYER_EVENT","event":"play","currentTime":-4,"duration":2}',
+  ])("ignores %s", (text) => expect(parsePlayerMessage(text)).toBeNull());
+  test("ignores objects, because the documented format is a string", () => {
+    expect(parsePlayerMessage({ type: "PLAYER_EVENT", event: "play", currentTime: 1, duration: 2 })).toBeNull();
+  });
+});
+
+describe("playerUrl", () => {
+  test("film with a start position", () => {
+    expect(playerUrl({ type: "movie", id: 1001 }, { progress: 600.9, autoplay: true })).toBe(
+      "http://localhost:4300/movie/1001?color=E50914&progress=600&autoplay=true",
+    );
+  });
+  test("episode, with zero progress left out", () => {
+    expect(playerUrl({ type: "tv", id: 2002, season: 2, episode: 3 }, { progress: 0 })).toBe(
+      "http://localhost:4300/tv/2002/2/3?color=E50914",
+    );
+  });
+});

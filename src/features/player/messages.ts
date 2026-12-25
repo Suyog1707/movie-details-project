@@ -1,0 +1,55 @@
+import { PLAYER_COLOR, PLAYER_ORIGIN } from "@/shared/config";
+import type { PlayableMedia } from "@/shared/episodes";
+
+export type PlayerEvent = {
+  event: "play" | "pause" | "timeupdate" | "ended";
+  currentTime: number;
+  duration: number;
+};
+
+export type PlayerCommand =
+  | { command: "play" | "pause" }
+  | { command: "seek"; time: number }
+  | { command: "setVolume"; volume: number }
+  | { command: "setMuted"; muted: boolean };
+
+export type PlayerMessage = { kind: "ready" } | ({ kind: "event" } & PlayerEvent);
+
+const EVENTS = ["play", "pause", "timeupdate", "ended"];
+const isTime = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
+
+/** Reads a message from the player. Anything that is not a known message gives null. */
+export function parsePlayerMessage(data: unknown): PlayerMessage | null {
+  if (typeof data !== "string") return null;
+  let message: Record<string, unknown> | null;
+  try {
+    message = JSON.parse(data);
+  } catch {
+    return null;
+  }
+  if (message?.type === "PLAYER_READY") return message.commands === true ? { kind: "ready" } : null;
+  if (message?.type !== "PLAYER_EVENT") return null;
+  const { event, currentTime, duration } = message;
+  if (!EVENTS.includes(event as string) || !isTime(currentTime)) return null;
+  return {
+    kind: "event",
+    event: event as PlayerEvent["event"],
+    currentTime,
+    duration: isTime(duration) ? duration : 0,
+  };
+}
+
+/**
+ * The player's own next-episode options stay off. It does not report which episode it moved
+ * to, so CineVerse changes episodes itself and always knows what is playing.
+ */
+export function playerUrl(media: PlayableMedia, options: { progress?: number; autoplay?: boolean } = {}) {
+  const path =
+    media.type === "movie" ? `/movie/${media.id}` : `/tv/${media.id}/${media.season ?? 1}/${media.episode ?? 1}`;
+  const url = new URL(path, PLAYER_ORIGIN);
+  url.searchParams.set("color", PLAYER_COLOR);
+  const progress = Math.floor(options.progress ?? 0);
+  if (progress > 0) url.searchParams.set("progress", String(progress));
+  if (options.autoplay) url.searchParams.set("autoplay", "true");
+  return url.href;
+}

@@ -11,10 +11,10 @@ test("a visitor can browse, filter, load more and search without an account", as
   const before = await cards.count();
   await page.getByRole("button", { name: "Show more" }).click();
   await expect.poll(() => cards.count()).toBeGreaterThan(before);
-  await openTitle(page, "Salt Harbour", "Show");
+  await openTitle(page, "Northern Cartographer", "Show");
   await expect(page.getByRole("heading", { name: "1. Harbour at dusk" })).toBeVisible();
   await expect(page.getByText("Our server doesn't have this title yet.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Play Salt Harbour" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Play Northern Cartographer" })).toHaveCount(0);
 });
 
 test("an admin adds titles, and only those get a Play button", async ({ page }) => {

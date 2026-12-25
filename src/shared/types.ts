@@ -59,3 +59,13 @@ export type Review = {
   content: string;
   createdAt: string;
 };
+
+export type WatchPosition = {
+  season?: number;
+  episode?: number;
+  position: number;
+  duration: number;
+  finished: boolean;
+};
+
+export type WatchEntry = WatchPosition & { card: MediaCard };

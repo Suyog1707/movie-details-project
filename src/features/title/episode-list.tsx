@@ -14,13 +14,15 @@ export function EpisodeList({
   showId,
   seasons,
   limits,
+  startSeason,
 }: {
   showId: number;
   seasons: SeasonSummary[];
   /** Null when the video server does not have this show. */
   limits: SeasonLimit[] | null;
+  startSeason?: number;
 }) {
-  const [season, setSeason] = useState(limits?.[0]?.season ?? seasons[0]!.number);
+  const [season, setSeason] = useState(startSeason ?? limits?.[0]?.season ?? seasons[0]!.number);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ season: number; episodes?: Episode[]; error?: string }>();
 

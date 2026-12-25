@@ -32,3 +32,11 @@ export const passwordSchema = z.object({
 export const reviewSchema = z.object({
   content: z.string().trim().min(3, "Write at least 3 characters").max(2000, "Use at most 2000 characters"),
 });
+
+const seconds = z.number().min(0).max(1_000_000).transform(Math.floor);
+export const progressSchema = z.object({
+  season: z.number().int().positive().max(999).optional(),
+  episode: z.number().int().positive().max(9999).optional(),
+  position: seconds,
+  duration: seconds,
+});
