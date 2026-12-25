@@ -68,6 +68,13 @@ if ARGV[4] ~= '' then redis.call('HSET', KEYS[1], 'season', ARGV[4], 'episode', 
 redis.call('HINCRBY', KEYS[1], 'seq', 1)
 return redis.call('HMGET', KEYS[1], 'paused', 'position', 'at', 'seq', 'season', 'episode')`;
 
+const VIDEO = `
+if redis.call('HGET', KEYS[1], 'host') ~= ARGV[1] then return 0 end
+${NOW}
+redis.call('HSET', KEYS[1], 'info', ARGV[2], 'season', ARGV[3], 'episode', ARGV[4], 'paused', '1', 'position', '0', 'at', now)
+redis.call('HINCRBY', KEYS[1], 'seq', 1)
+return redis.call('HMGET', KEYS[1], 'paused', 'position', 'at', 'seq', 'season', 'episode')`;
+
 const PAUSE = `
 if redis.call('HGET', KEYS[1], 'paused') ~= '0' then return 0 end
 ${NOW}
@@ -153,6 +160,12 @@ export class PartyStore {
     const fields = await this.run<StateFields | 0>(
       CONTROL, code, userId, input.paused ? "1" : "0", input.position.toFixed(3), input.season ?? "", input.episode ?? "",
     );
+    return fields === 0 ? null : toState(fields);
+  }
+
+  /** A new title, paused at its start. Returns null when the user is not the host. */
+  async video(code: string, userId: string, info: PartyInfo, season: number | null, episode: number | null) {
+    const fields = await this.run<StateFields | 0>(VIDEO, code, userId, JSON.stringify(info), season ?? "", episode ?? "");
     return fields === 0 ? null : toState(fields);
   }
 

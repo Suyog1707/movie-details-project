@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import type { Redis } from "ioredis";
 import { Server, type Socket } from "socket.io";
 import type { z } from "zod";
+import { verifyPassword } from "@/server/auth/password";
 import { db } from "@/server/db";
 import { loggable } from "@/server/log";
 import { verifyTicket } from "@/server/realtime-ticket";
@@ -45,6 +46,19 @@ export type RealtimeOptions = {
 
 const updateRecord = (code: string, values: Partial<typeof parties.$inferInsert>) =>
   db().update(parties).set(values).where(eq(parties.code, code));
+
+/** What everyone in a party may know about it. */
+const infoOf = (record: typeof parties.$inferSelect): PartyInfo => ({
+  code: record.code,
+  name: record.name ?? record.title,
+  locked: record.passwordHash !== null,
+  type: record.mediaType,
+  mediaId: record.mediaId,
+  title: record.title,
+  backdrop: record.backdrop,
+  seasons: record.seasons,
+  limits: record.limits,
+});
 
 /** The router puts the visitor first. Without a router there is only the connection itself. */
 const addressOf = (request: IncomingMessage) =>
@@ -137,18 +151,32 @@ export function createRealtimeServer({
     if (await store.exists(code)) return;
     const [record] = await db().select().from(parties).where(eq(parties.code, code));
     if (!record) throw new PartyError("This party has ended, or the link is wrong.");
-    const info: PartyInfo = {
-      code,
-      isPublic: record.isPublic,
-      type: record.mediaType,
-      mediaId: record.mediaId,
-      title: record.title,
-      backdrop: record.backdrop,
-      seasons: record.seasons,
-      limits: record.limits,
-    };
-    await store.create(info, record.hostId, record.season, record.episode);
+    await store.create(infoOf(record), record.hostId, record.season, record.episode);
     await store.schedule(code, "pause", goneMs);
+  }
+
+  /** A private party asks everyone but its host for the password. */
+  async function checkPassword(code: string, userId: string, password = "") {
+    const [record] = await db()
+      .select({ hostId: parties.hostId, hash: parties.passwordHash })
+      .from(parties)
+      .where(eq(parties.code, code));
+    if (!record?.hash || record.hostId === userId) return;
+    if (!password) throw new PartyError("This party needs a password.");
+    if (!(await store.allow("password", userId, 8, 60))) throw new PartyError("Too many tries. Wait a minute.");
+    if (!(await verifyPassword(password, record.hash))) throw new PartyError("That password is wrong.");
+  }
+
+  async function handOver(code: string, from: string, to: string) {
+    const result = await store.handover(code, from, to);
+    if (result === "not-host") throw new PartyError("Only the host can do this.");
+    if (result === "not-here") throw new PartyError("That person already left.");
+    const next = (await store.members(code)).find((member) => member.id === to);
+    await Promise.all([
+      store.schedule(code, "pause", goneMs),
+      updateRecord(code, { hostId: to, hostName: next?.name ?? "Host" }),
+    ]);
+    io.to(code).emit("party:host", to);
   }
 
   async function announceMembers(code: string) {
@@ -228,23 +256,24 @@ export function createRealtimeServer({
     let joining = false;
     socket.on("party:join", (input, ack) =>
       answer(ack, async () => {
-        const { code } = read(joinInput, input);
+        const { code, password } = read(joinInput, input);
         if (joining) throw new PartyError("You're already joining.");
         joining = true;
         try {
-          return await join(code);
+          return await join(code, password);
         } finally {
           joining = false;
         }
       }),
     );
-    async function join(code: string) {
+    async function join(code: string, password?: string) {
       if (!(await store.allow("join", user.id, 30, 60))) throw new PartyError("Too many tries. Wait a minute.");
       if (socket.data.code && socket.data.code !== code) {
         await socket.leave(socket.data.code);
         await leave(socket);
       }
       await openParty(code);
+      await checkPassword(code, user.id, password);
       const { result, previousSocket } = await store.join(code, user, socket.id, maxMembers, goneMs);
       if (result === "gone") throw new PartyError("This party has ended.");
       if (result === "removed") throw new PartyError("The host removed you from this party.");
@@ -327,15 +356,38 @@ export function createRealtimeServer({
       answer(ack, async () => {
         const code = currentCode(socket);
         const { userId } = read(memberInput, input);
-        const result = await store.handover(code, user.id, userId);
-        if (result === "not-host") throw new PartyError("Only the host can do this.");
-        if (result === "not-here") throw new PartyError("That person already left.");
-        const next = (await store.members(code)).find((member) => member.id === userId);
-        await Promise.all([
-          store.schedule(code, "pause", goneMs),
-          updateRecord(code, { hostId: userId, hostName: next?.name ?? "Host" }),
-        ]);
-        io.to(code).emit("party:host", userId);
+        await handOver(code, user.id, userId);
+      }),
+    );
+
+    // Leaving for good, unlike a lost connection: the party moves to someone else, or ends.
+    socket.on("party:leave", (ack) =>
+      answer(ack, async () => {
+        const code = currentCode(socket);
+        if ((await store.info(code))?.hostId === user.id) {
+          const next = (await store.members(code)).find((member) => member.id !== user.id);
+          if (!next) {
+            socket.data.code = undefined;
+            await socket.leave(code);
+            return closeParty(code);
+          }
+          await handOver(code, user.id, next.id);
+        }
+        await socket.leave(code);
+        await leave(socket);
+      }),
+    );
+
+    socket.on("party:video", (ack) =>
+      answer(ack, async () => {
+        const code = currentCode(socket);
+        if (!(await store.allow("video", user.id, 20, 60))) throw new PartyError("Too many changes at once.");
+        const [record] = await db().select().from(parties).where(eq(parties.code, code));
+        if (!record) throw new PartyError("This party has ended.");
+        const info = infoOf(record);
+        const state = await store.video(code, user.id, info, record.season, record.episode);
+        if (!state) throw new PartyError("Only the host can change the video.");
+        io.to(code).emit("party:video", { info, state });
       }),
     );
 

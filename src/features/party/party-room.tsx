@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { PiCheckBold, PiCopyBold, PiPauseFill } from "react-icons/pi";
-import { Button, ButtonLink } from "@/components/ui/button";
+import {
+  PiArrowLeftBold, PiChatCircle, PiCornersIn, PiCornersOut, PiLink, PiPauseFill, PiUsers, PiVideo,
+} from "react-icons/pi";
+import { Button, IconButton } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
+import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormMessage } from "@/components/ui/field";
 import { PlayerFrame, type PlayerHandle } from "@/features/player/player-frame";
@@ -19,21 +22,35 @@ import { EpisodePicker } from "./episode-picker";
 import { PartyChat } from "./party-chat";
 import { PartyMembers } from "./party-members";
 import type { SyncStatus } from "./sync";
+import { TitleSearch } from "./title-search";
+import { useFullscreen } from "./use-fullscreen";
 
-export function PartyRoom({ code, userId }: { code: string; userId: string }) {
+export function PartyRoom({
+  code,
+  userId,
+  password,
+  leaveRoom,
+}: {
+  code: string;
+  userId: string;
+  password: string;
+  /** Back to the screen before joining, for example to type the password again. */
+  leaveRoom: () => void;
+}) {
   const player = useRef<PlayerHandle>(null);
   const [visit, setVisit] = useState(0);
   const [connection, setConnection] = useState<PartyConnection | null>(null);
   const [room, setRoom] = useState<RoomState>(emptyRoom);
 
   useEffect(() => {
-    const next = new PartyConnection(code, userId, setRoom, (command) => player.current?.send(command));
+    const next = new PartyConnection(code, userId, password, setRoom, (command) => player.current?.send(command));
     setConnection(next);
     return () => next.close();
-  }, [code, userId, visit]);
+  }, [code, userId, password, visit]);
 
   if (room.phase === "closed" || room.phase === "failed") {
     const rejoin = () => {
+      if (room.phase === "failed") return leaveRoom();
       setRoom(emptyRoom);
       setVisit(visit + 1);
     };
@@ -49,6 +66,9 @@ export function PartyRoom({ code, userId }: { code: string; userId: string }) {
   return <OpenRoom key={visit} room={room} info={room.info} userId={userId} connection={connection} player={player} />;
 }
 
+type Panel = "people" | "video" | "leave" | null;
+
+/** The room covers the whole window, with the video in the middle and the chat beside it. */
 function OpenRoom({
   room,
   info,
@@ -65,11 +85,19 @@ function OpenRoom({
   const { view, season, episode, hostId, members, messages, online } = room;
   const save = useSaveProgress({ type: info.type, id: info.mediaId, season, episode });
   const router = useRouter();
+  const box = useRef<HTMLDivElement>(null);
+  const fullscreen = useFullscreen(box);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [chatOpen, setChatOpen] = useState(true);
+  const [seen, setSeen] = useState(messages.length);
   const [error, setError] = useState("");
   const isHost = hostId === userId;
   const host = members.find((member) => member.id === hostId)?.name ?? "the host";
   const hostAway = online && !members.some((member) => member.id === hostId);
   const label = episodeLabel(season, episode);
+  const close = () => setPanel(null);
+  if (chatOpen && seen !== messages.length) setSeen(messages.length);
+  const unread = messages.length > seen;
 
   function onEvent(event: PlayerEvent) {
     connection.onPlayerEvent(event);
@@ -81,61 +109,87 @@ function OpenRoom({
     action.catch((reason: Error) => setError(reason.message));
   };
 
+  function leave() {
+    // Even when the server can't be reached, leaving must work: it notices the lost connection.
+    connection.leave().catch(() => {}).finally(() => router.push("/party"));
+  }
+
   return (
-    <div className="flex flex-col gap-y-4 pb-10 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:pr-[clamp(1rem,4vw,3.5rem)]">
-      {/* On an upright phone the video stays in view while you chat. */}
-      <div className="relative z-10 aspect-video w-full overflow-hidden bg-black max-lg:portrait:sticky max-lg:portrait:top-17 lg:rounded-r-panel">
-        {view.frame ? (
-          <PlayerFrame
-            key={view.frame.id}
-            ref={player}
-            src={view.frame.src}
-            title={`${info.title} ${label}`.trim()}
-            onEvent={onEvent}
-            onReady={connection.onPlayerReady}
-          />
-        ) : (
-          <div className="grid size-full place-content-center justify-items-center gap-3 p-6 text-center">
-            <PiPauseFill aria-hidden className="text-5xl text-ink-mute" />
-            <p className="text-lg font-semibold">{hostAway ? "The host is away" : "Host paused"}</p>
-            <p className="text-sm text-ink-soft">The video comes back when {host} plays it.</p>
-          </div>
-        )}
-      </div>
-      <div className="page-x min-w-0 lg:pr-0">
-        <Status status={view.status} online={online} host={host} hostAway={hostAway} />
-        <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold tracking-tight">{info.title}</h1>
-            {label && <p className="mt-1 text-ink-soft">{label}</p>}
-            <p className="mt-1 text-sm text-ink-mute">{info.isPublic ? "Public party" : "Private party"}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <CopyInvite code={info.code} />
-            {isHost ? (
-              <>
-                <ConfirmButton variant="quiet" question="Leave everyone waiting?" onConfirm={() => router.push("/party")}>
-                  Leave
-                </ConfirmButton>
-                <ConfirmButton variant="danger" question="End for everyone?" onConfirm={() => act(connection.end())}>
-                  End party
-                </ConfirmButton>
-              </>
+    <div ref={box} className="fixed inset-0 z-50 flex flex-col bg-black">
+      <header className="flex flex-wrap items-center gap-x-2 px-2 py-2 sm:px-4">
+        <IconButton label="Leave room" onClick={() => setPanel("leave")}>
+          <PiArrowLeftBold aria-hidden />
+        </IconButton>
+        <div className="min-w-0 flex-1 basis-40">
+          <h1 className="truncate text-base font-semibold">{info.name}</h1>
+          <p className="truncate text-sm text-ink-mute">
+            {[info.name !== info.title && info.title, label, info.locked ? "Private" : "Public"].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+        <nav aria-label="Room" className="ml-auto flex items-center">
+          <Invite code={info.code} locked={info.locked} />
+          {isHost && (
+            <IconButton label="Change video" onClick={() => setPanel("video")}>
+              <PiVideo aria-hidden />
+            </IconButton>
+          )}
+          <IconButton
+            label={unread ? "Chat, new messages" : "Chat"}
+            aria-pressed={chatOpen}
+            onClick={() => setChatOpen(!chatOpen)}
+            className={`relative ${chatOpen ? "bg-white/12" : ""}`}
+          >
+            <PiChatCircle aria-hidden />
+            {unread && <span aria-hidden className="absolute top-2 right-2 size-2 rounded-full bg-brand" />}
+          </IconButton>
+          <IconButton label={`People, ${members.length} watching`} className="w-auto! grid-flow-col gap-1.5 px-3" onClick={() => setPanel("people")}>
+            <PiUsers aria-hidden />
+            <span aria-hidden className="text-sm font-semibold tabular-nums">{members.length}</span>
+          </IconButton>
+          {fullscreen.supported && (
+            <IconButton label={fullscreen.full ? "Exit full screen" : "Full screen"} onClick={fullscreen.toggle}>
+              {fullscreen.full ? <PiCornersIn aria-hidden /> : <PiCornersOut aria-hidden />}
+            </IconButton>
+          )}
+        </nav>
+      </header>
+
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div className="flex min-w-0 flex-col max-lg:flex-none lg:flex-1">
+          <div className="relative min-h-0 w-full bg-black max-lg:aspect-video lg:flex-1">
+            {view.frame ? (
+              <PlayerFrame
+                key={view.frame.id}
+                ref={player}
+                src={view.frame.src}
+                title={`${info.title} ${label}`.trim()}
+                onEvent={onEvent}
+                onReady={connection.onPlayerReady}
+              />
             ) : (
-              <ButtonLink href="/party" variant="quiet">
-                Leave
-              </ButtonLink>
+              <div className="grid size-full place-content-center justify-items-center gap-3 p-6 text-center">
+                <PiPauseFill aria-hidden className="text-5xl text-ink-mute" />
+                <p className="text-lg font-semibold">{hostAway ? "The host is away" : "Host paused"}</p>
+                <p className="text-sm text-ink-soft">The video comes back when {host} plays it.</p>
+              </div>
             )}
           </div>
+          <div className="grid gap-2 px-4 py-3">
+            <Status status={view.status} online={online} host={host} hostAway={hostAway} />
+            {isHost && season && episode && (
+              <EpisodePicker info={info} season={season} episode={episode} onPick={connection.changeEpisode} />
+            )}
+            <FormMessage>{error}</FormMessage>
+          </div>
         </div>
-        {isHost && season && episode && (
-          <EpisodePicker info={info} season={season} episode={episode} onPick={connection.changeEpisode} />
+        {chatOpen && (
+          <aside className="flex min-h-0 flex-1 flex-col p-2 lg:w-88 lg:flex-none">
+            <PartyChat messages={messages} userId={userId} send={connection.chat} />
+          </aside>
         )}
-        <div className="mt-4">
-          <FormMessage>{error}</FormMessage>
-        </div>
       </div>
-      <aside className="page-x grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:px-0 lg:pt-4">
+
+      <Dialog open={panel === "people"} title="Participants" onClose={close}>
         <PartyMembers
           members={members}
           hostId={hostId}
@@ -143,8 +197,35 @@ function OpenRoom({
           onRemove={(id) => act(connection.remove(id))}
           onHandover={(id) => act(connection.handover(id))}
         />
-        <PartyChat messages={messages} userId={userId} send={connection.chat} />
-      </aside>
+        {isHost && (
+          <ConfirmButton variant="danger" question="End for everyone?" onConfirm={() => act(connection.end())}>
+            End party
+          </ConfirmButton>
+        )}
+      </Dialog>
+      <Dialog open={panel === "video"} title="Change video" onClose={close}>
+        <TitleSearch
+          onPick={({ type, id }) => {
+            close();
+            act(connection.changeVideo({ type, id }));
+          }}
+        />
+      </Dialog>
+      <Dialog open={panel === "leave"} title="Leave room" onClose={close}>
+        <p className="text-ink-soft">
+          Are you sure you want to leave this room?
+          {isHost &&
+            (members.length > 1
+              ? " Another participant becomes the host."
+              : " You're the only one here, so the room will be deleted.")}
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button variant="quiet" onClick={close}>
+            Cancel
+          </Button>
+          <Button onClick={leave}>Leave</Button>
+        </div>
+      </Dialog>
     </div>
   );
 }
@@ -177,26 +258,29 @@ function Status({
   );
 }
 
-function CopyInvite({ code }: { code: string }) {
+/** Copies the link. In a private room it also reminds you to share the password. */
+function Invite({ code, locked }: { code: string; locked: boolean }) {
   const [result, setResult] = useState<"copied" | "failed">();
   const link = `${SITE_URL}/party/${code}`;
 
   useEffect(() => {
     if (result !== "copied") return;
-    const timer = setTimeout(() => setResult(undefined), 2500);
+    const timer = setTimeout(() => setResult(undefined), 4000);
     return () => clearTimeout(timer);
   }, [result]);
 
   return (
     <>
-      <Button
-        variant="secondary"
+      <IconButton
+        label="Copy invite link"
         onClick={() => navigator.clipboard.writeText(link).then(() => setResult("copied"), () => setResult("failed"))}
       >
-        {result === "copied" ? <PiCheckBold aria-hidden /> : <PiCopyBold aria-hidden />}
-        <span aria-live="polite">{result === "copied" ? "Link copied" : "Copy invite link"}</span>
-      </Button>
-      {result === "failed" && (
+        <PiLink aria-hidden />
+      </IconButton>
+      <p role="status" className="pointer-events-none fixed inset-x-4 bottom-6 z-10 mx-auto w-fit rounded-full bg-raised px-5 py-3 text-sm empty:hidden">
+        {result === "copied" && `Link copied${locked ? ". Share the password with friends you invite" : ""}`}
+      </p>
+      <Dialog open={result === "failed"} title="Invite link" onClose={() => setResult(undefined)}>
         <input
           readOnly
           aria-label="Invite link"
@@ -204,7 +288,7 @@ function CopyInvite({ code }: { code: string }) {
           onFocus={(event) => event.target.select()}
           className="min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm"
         />
-      )}
+      </Dialog>
     </>
   );
 }
@@ -228,7 +312,7 @@ function Closed({ reason, error, rejoin }: { reason?: CloseReason; error?: strin
           <div className="flex flex-wrap items-center gap-4">
             {canReturn && <Button onClick={rejoin}>{reason ? "Watch here instead" : "Try again"}</Button>}
             <Link href="/party" className="text-ink underline underline-offset-4">
-              See public parties
+              See other rooms
             </Link>
           </div>
         }

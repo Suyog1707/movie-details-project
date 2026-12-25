@@ -2,7 +2,8 @@ import { io, type Socket } from "socket.io-client";
 import type { PlayerCommand, PlayerEvent } from "@/features/player/messages";
 import { request, RequestError } from "@/lib/fetcher";
 import { REALTIME_URL } from "@/shared/config";
-import type { ChatMessage, ClientEvents, CloseReason, PartyInfo, PartyMember, PartySnapshot, ServerEvents } from "@/shared/party";
+import type { ChatMessage, ClientEvents, CloseReason, PartyInfo, PartyMember, PartySnapshot, PlaybackState, ServerEvents } from "@/shared/party";
+import type { MediaType } from "@/shared/types";
 import { PartySync, type SyncView } from "./sync";
 
 const ANSWER_MS = 8000;
@@ -40,6 +41,7 @@ export class PartyConnection {
   private readonly socket: Socket<ServerEvents, ClientEvents>;
   private room = emptyRoom;
   private sync: PartySync | null = null;
+  private media = "";
   private clockOffset = 0;
   private stopped = false;
   private retry?: ReturnType<typeof setTimeout>;
@@ -48,6 +50,7 @@ export class PartyConnection {
   constructor(
     private readonly code: string,
     private readonly userId: string,
+    private readonly password: string,
     private readonly onChange: (room: RoomState) => void,
     private readonly sendToPlayer: (command: PlayerCommand) => void,
   ) {
@@ -80,6 +83,12 @@ export class PartyConnection {
   remove = (userId: string) => this.ask("party:remove", { userId });
   handover = (userId: string) => this.ask("party:handover", { userId });
   end = () => this.ask("party:end");
+  leave = () => this.ask("party:leave");
+  /** The website saves the new title, then the party server tells everyone. */
+  changeVideo = async (video: { type: MediaType; id: number }) => {
+    await request(`/api/parties/${this.code}`, { method: "PUT", body: video });
+    await this.ask("party:video");
+  };
 
   close() {
     this.stopped = true;
@@ -136,6 +145,10 @@ export class PartyConnection {
     socket.on("party:message", (message) => {
       this.update({ messages: [...this.room.messages, message].slice(-CHAT_KEEP) });
     });
+    socket.on("party:video", ({ info, state }) => {
+      this.startSync(info, state, this.room.hostId === this.userId);
+      this.update({ info, season: state.season, episode: state.episode });
+    });
     socket.on("party:closed", (closeReason) => this.finish({ phase: "closed", closeReason }));
   }
 
@@ -148,7 +161,10 @@ export class PartyConnection {
   private async join() {
     try {
       await this.syncClock();
-      const answer = await this.ask<{ snapshot: PartySnapshot }>("party:join", { code: this.code });
+      const answer = await this.ask<{ snapshot: PartySnapshot }>("party:join", {
+        code: this.code,
+        ...(this.password ? { password: this.password } : {}),
+      });
       if (this.stopped) return;
       this.open(answer.snapshot);
     } catch (error) {
@@ -162,11 +178,17 @@ export class PartyConnection {
       phase: "open", online: true, info, hostId, members, messages, season: state.season, episode: state.episode,
     });
     const isHost = hostId === this.userId;
-    if (this.sync) {
+    // The host may have changed the title while we were away.
+    if (this.sync && this.media === `${info.type}:${info.mediaId}`) {
       this.sync.rejoin(state, isHost);
       // A host who changed the episode while offline is ahead of the server.
       return this.update(this.sync.episode);
     }
+    this.startSync(info, state, isHost);
+  }
+
+  private startSync(info: PartyInfo, state: PlaybackState, isHost: boolean) {
+    this.media = `${info.type}:${info.mediaId}`;
     this.sync = new PartySync({ type: info.type, id: info.mediaId }, state, isHost, {
       now: this.now,
       send: this.sendToPlayer,

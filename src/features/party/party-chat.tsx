@@ -1,10 +1,11 @@
 "use client";
 
 import { type FormEvent, useLayoutEffect, useRef, useState } from "react";
-import { PiPaperPlaneRightFill } from "react-icons/pi";
+import { PiPaperPlaneRightFill, PiSmiley } from "react-icons/pi";
 import { IconButton } from "@/components/ui/button";
 import { CHAT_MAX_LENGTH, type ChatMessage } from "@/shared/party";
 
+const EMOJI = ["😂", "😍", "😮", "😢", "😡", "👍", "👏", "🔥", "❤️", "🍿"];
 const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
 export function PartyChat({
@@ -21,6 +22,7 @@ export function PartyChat({
   const atBottom = useRef(true);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const [emoji, setEmoji] = useState(false);
 
   // Follow new messages, but not while someone is reading older ones.
   useLayoutEffect(() => {
@@ -44,7 +46,7 @@ export function PartyChat({
   }
 
   return (
-    <section aria-labelledby="party-chat" className="flex min-h-0 flex-col rounded-panel bg-surface p-4">
+    <section aria-labelledby="party-chat" className="flex min-h-0 flex-1 flex-col rounded-panel bg-surface p-4">
       <h2 id="party-chat" className="font-semibold">
         Chat
       </h2>
@@ -56,7 +58,7 @@ export function PartyChat({
         onScroll={({ currentTarget: box }) => {
           atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
         }}
-        className="mt-3 h-72 overflow-y-auto rounded-lg"
+        className="mt-3 min-h-0 flex-1 overflow-y-auto rounded-lg"
       >
         <ol className="grid gap-3">
           {messages.length === 0 && <li className="text-sm text-ink-mute">No messages yet.</li>}
@@ -73,6 +75,23 @@ export function PartyChat({
           ))}
         </ol>
       </div>
+      {emoji && (
+        <div className="mt-2 flex flex-wrap">
+          {EMOJI.map((symbol) => (
+            <button
+              key={symbol}
+              type="button"
+              className="size-11 rounded-full text-xl hover:bg-white/10"
+              onClick={() => {
+                setText((typed) => `${typed}${symbol}`.slice(0, CHAT_MAX_LENGTH));
+                input.current?.focus();
+              }}
+            >
+              {symbol}
+            </button>
+          ))}
+        </div>
+      )}
       <form onSubmit={submit} className="mt-3 flex gap-2">
         <input
           ref={input}
@@ -84,6 +103,9 @@ export function PartyChat({
           onChange={(event) => setText(event.target.value)}
           className="min-h-11 min-w-0 flex-1 rounded-full border border-line bg-canvas px-4 text-base placeholder:text-ink-mute"
         />
+        <IconButton label="Emoji" aria-pressed={emoji} onClick={() => setEmoji(!emoji)}>
+          <PiSmiley aria-hidden />
+        </IconButton>
         <IconButton label="Send message" type="submit" disabled={!text.trim()}>
           <PiPaperPlaneRightFill aria-hidden />
         </IconButton>

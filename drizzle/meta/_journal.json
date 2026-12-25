@@ -15,6 +15,13 @@
       "when": 1798197546479,
       "tag": "0001_favorites",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798207059625,
+      "tag": "0002_party_rooms",
+      "breakpoints": true
     }
   ]
 }

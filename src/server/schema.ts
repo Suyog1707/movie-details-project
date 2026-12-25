@@ -113,6 +113,10 @@ export const parties = pgTable(
     episode: integer(),
     title: text().notNull(),
     backdrop: text(),
+    /** The room name the host chose. Empty means the title. */
+    name: text(),
+    /** Set for a private party. Never leaves the server. */
+    passwordHash: text(),
     seasons: jsonb().$type<SeasonSummary[]>().notNull().default([]),
     limits: jsonb().$type<SeasonLimit[]>().notNull().default([]),
     memberCount: integer().notNull().default(0),

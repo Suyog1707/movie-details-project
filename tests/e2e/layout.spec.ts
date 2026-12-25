@@ -34,6 +34,9 @@ for (const width of [320, 375, 768, 1024, 1440]) {
     await page.getByRole("button", { name: "Create party" }).click();
     await expect(page.getByText("You're the host.")).toBeVisible();
     await check("party room");
+    await page.getByRole("button", { name: "Leave room" }).click();
+    await page.getByRole("button", { name: "Leave", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Watch party" })).toBeVisible();
     await page.getByRole("button", { name: "Your account" }).click();
     await page.getByRole("button", { name: "Log out" }).click();
     await page.getByRole("banner").getByRole("link", { name: "Log in" }).click();

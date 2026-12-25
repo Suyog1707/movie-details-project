@@ -47,8 +47,9 @@ async function startParty(host: Page, friend: Page, kind: "Movie" | "Show" = "Mo
   // Opening the link a friend sent is the one place where a person starts from an address.
   await friend.goto(await host.evaluate(() => navigator.clipboard.readText()));
   await friend.getByRole("button", { name: "Join" }).click();
-  await expect(host.getByText("Farid Friend")).toBeVisible();
+  await expect(host.getByRole("button", { name: "People, 2 watching" })).toBeVisible();
 }
+const openPeople = (page: Page) => page.getByRole("button", { name: /^People/ }).click();
 
 for (const mode of ["on", "off"] as const) {
   test.describe(`player commands ${mode}`, () => {
@@ -162,16 +163,21 @@ test("chat, episodes, hand over, remove and end", async ({ browser }) => {
   await clickVideo(friend);
   await inSync(host, friend);
 
+  await openPeople(host);
   await host.getByRole("button", { name: "Make Farid Friend the host" }).click();
   await host.getByRole("button", { name: "Hand over?" }).click();
+  await host.getByRole("button", { name: "Close" }).click();
   await expect(friend.getByText("You're the host.")).toBeVisible();
   await playing(friend);
   await jump(friend, 300);
   await expect.poll(async () => (await read(host)).time, { timeout: 15_000 }).toBeGreaterThan(298);
   await inSync(host, friend);
 
+  await openPeople(friend);
   await friend.getByRole("button", { name: "Make Asha Admin the host" }).click();
   await friend.getByRole("button", { name: "Hand over?" }).click();
+  await friend.getByRole("button", { name: "Close" }).click();
+  await openPeople(host);
   await host.getByRole("button", { name: "Remove Farid Friend" }).click();
   await host.getByRole("button", { name: "Remove?" }).click();
   await expect(friend.getByRole("heading", { name: "The host removed you" })).toBeVisible();
@@ -182,21 +188,21 @@ test("chat, episodes, hand over, remove and end", async ({ browser }) => {
   await Promise.all([host.context().close(), friend.context().close()]);
 });
 
-test("a public party is listed, a private one is not, and a reload rejoins", async ({ browser }) => {
+test("an open room is listed, a private one asks for its password, and a reload rejoins", async ({ browser }) => {
   test.setTimeout(90_000);
   const { host, friend } = await people(browser);
   await friend.getByRole("link", { name: "Party", exact: true }).click();
-  await expect(friend.getByText("No public parties right now")).toBeVisible();
+  await expect(friend.getByRole("heading", { level: 2, name: "Rooms" })).toBeVisible();
 
   await openTitle(host, "Salt Harbour");
   await host.getByRole("button", { name: "Watch party" }).click();
-  await host.getByRole("radio", { name: /Public/ }).check();
+  await host.getByLabel("Room name").fill("Friday film");
   await host.getByRole("button", { name: "Create party" }).click();
   await clickVideo(host);
   await playing(host);
   await friend.getByRole("link", { name: "Home", exact: true }).click();
   await friend.getByRole("link", { name: "Party", exact: true }).click();
-  await friend.getByRole("link", { name: /Salt Harbour.*Hosted by Asha Admin.*1 person/ }).click();
+  await friend.getByRole("link", { name: /Friday film.*Hosted by Asha Admin.*1 person/ }).click();
   await friend.getByRole("button", { name: "Join" }).click();
   await playing(friend);
   await inSync(host, friend);
@@ -206,5 +212,36 @@ test("a public party is listed, a private one is not, and a reload rejoins", asy
   await expect(host.getByText("You're the host.")).toBeVisible();
   await playing(host);
   await inSync(host, friend);
+
+  await friend.getByRole("button", { name: "Leave room" }).click();
+  await friend.getByRole("button", { name: "Leave", exact: true }).click();
+  await friend.getByRole("button", { name: "Create room" }).click();
+  await friend.getByLabel("Search for a movie or show").fill("Salt Harbour");
+  await friend.getByRole("button", { name: /Salt Harbour.*Movie/ }).click();
+  await friend.getByLabel("Room name").fill("Secret club");
+  await friend.getByRole("checkbox", { name: /Make room private/ }).check();
+  await friend.getByLabel("Room password").fill("open sesame");
+  await friend.getByRole("button", { name: "Create party" }).click();
+  await expect(friend.getByText("You're the host.")).toBeVisible();
+
+  await host.getByRole("button", { name: "Leave room" }).click();
+  await host.getByRole("button", { name: "Leave", exact: true }).click();
+  await host.getByRole("link", { name: /Secret club/ }).click();
+  await host.getByLabel("Room password").fill("wrong words");
+  await host.getByRole("button", { name: "Join" }).click();
+  await expect(host.getByText("That password is wrong.")).toBeVisible();
+  await host.getByRole("button", { name: "Try again" }).click();
+  await host.getByLabel("Room password").fill("open sesame");
+  await host.getByRole("button", { name: "Join" }).click();
+  await expect(host.getByRole("button", { name: "People, 2 watching" })).toBeVisible();
+
+  // The host leaves for good: the other one takes over, then changes what is on.
+  await friend.getByRole("button", { name: "Leave room" }).click();
+  await friend.getByRole("button", { name: "Leave", exact: true }).click();
+  await expect(host.getByText("You're the host.")).toBeVisible();
+  await host.getByRole("button", { name: "Change video" }).click();
+  await host.getByLabel("Search for a movie or show").fill("Salt Harbour");
+  await host.getByRole("button", { name: /Salt Harbour.*Show/ }).click();
+  await expect(host.locator('iframe[src*="/tv/2001/1/1"]')).toBeVisible();
   await Promise.all([host.context().close(), friend.context().close()]);
 });

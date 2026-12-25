@@ -5,6 +5,7 @@ import { io as connect, type Socket } from "socket.io-client";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { closeDb, db } from "@/server/db";
 import { signTicket } from "@/server/realtime-ticket";
+import { hashPassword } from "@/server/auth/password";
 import { parties, users } from "@/server/schema";
 import { type ClientEvents, type PartySnapshot, type PlaybackState, positionAt, type ServerEvents } from "@/shared/party";
 import { createRealtimeServer } from "../../realtime/server.ts";
@@ -349,5 +350,44 @@ describe("people", () => {
     const answers = await Promise.all(Array.from({ length: 12 }, () => ask(friend.client, "party:chat", { text: "spam" })));
     expect(answers.filter((answer) => answer.ok).length).toBeLessThanOrEqual(8);
     expect((await ask(host.client, "party:chat", { text: "x".repeat(501) })).ok).toBe(false);
+  });
+});
+
+describe("rooms", () => {
+  test("a private party needs its password, except from the host", async () => {
+    const code = await makeParty({ passwordHash: await hashPassword("open sesame") });
+    expect((await join(FRIEND, code)).answer).toMatchObject({ ok: false, message: "This party needs a password." });
+    const friend = await open(FRIEND);
+    expect(await ask(friend, "party:join", { code, password: "wrong" })).toMatchObject({ message: "That password is wrong." });
+    const answer = await ask(friend, "party:join", { code, password: "open sesame" });
+    expect(answer).toMatchObject({ ok: true, snapshot: { info: { locked: true } } });
+    expect(JSON.stringify(answer)).not.toContain("scrypt");
+    expect((await join(HOST, code)).answer.ok).toBe(true);
+  });
+
+  test("a host who leaves hands over, and the last one out ends the party", async () => {
+    const code = await makeParty();
+    const host = await join(HOST, code);
+    const friend = await join(FRIEND, code, 1);
+    const newHost = next(friend.client, "party:host");
+    expect((await ask(host.client, "party:leave")).ok).toBe(true);
+    expect(await newHost).toBe(FRIEND.id);
+    expect((await findParty(code))?.hostId).toBe(FRIEND.id);
+    expect((await ask(friend.client, "party:leave")).ok).toBe(true);
+    expect(await findParty(code)).toBeUndefined();
+  });
+
+  test("only the host can change the video, and everyone gets the new one", async () => {
+    const code = await makeParty();
+    const host = await join(HOST, code);
+    const friend = await join(FRIEND, code, 1);
+    await db().update(parties).set({ mediaType: "tv", mediaId: 2001, season: 1, episode: 1 }).where(eq(parties.code, code));
+    expect((await ask(friend.client, "party:video")).ok).toBe(false);
+    const change = next(friend.client, "party:video");
+    expect((await ask(host.client, "party:video")).ok).toBe(true);
+    expect(await change).toMatchObject({
+      info: { type: "tv", mediaId: 2001 },
+      state: { paused: true, position: 0, season: 1, episode: 1 },
+    });
   });
 });
