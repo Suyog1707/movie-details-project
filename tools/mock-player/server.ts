@@ -45,7 +45,7 @@ const commands = ${commands};
 const send = (message) => window.parent.postMessage(JSON.stringify(message), "*");
 for (const event of ["play", "pause", "timeupdate", "ended"]) {
   video.addEventListener(event, () =>
-    send({ type: "PLAYER_EVENT", event, currentTime: video.currentTime, duration: video.duration || 0 }));
+    send({ type: "PLAYER_EVENT", data: { event, timestamp: video.currentTime, duration: video.duration || 0 } }));
 }
 setInterval(() => send({ type: "MEDIA_DATA", data: "{}" }), 1000);
 video.addEventListener("loadedmetadata", () => {

@@ -286,7 +286,7 @@ export function createRealtimeServer({
         if (season && episode) {
           const known = party.info.seasons.find((item) => item.number === season);
           if (!known || episode > known.episodeCount || !isEpisodeAvailable(party.info.limits, season, episode)) {
-            throw new PartyError("Our server doesn't have that episode.");
+            throw new PartyError("That episode doesn't exist.");
           }
         }
         const state = await store.control(code, user.id, control);

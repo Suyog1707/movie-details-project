@@ -31,7 +31,11 @@ export function parsePlayerMessage(data: unknown): PlayerMessage | null {
   // Sent every second, also before the video starts.
   if (message?.type === "MEDIA_DATA") return { kind: "alive" };
   if (message?.type !== "PLAYER_EVENT") return null;
-  const { event, currentTime, duration } = message;
+  // The player nests the details in `data` and may call the position `timestamp`. The older
+  // flat shape of the embed API is read too.
+  const body = typeof message.data === "object" && message.data ? (message.data as Record<string, unknown>) : message;
+  const { event, duration } = body;
+  const currentTime = body.currentTime ?? body.timestamp;
   if (!EVENTS.includes(event as string) || !isTime(currentTime)) return null;
   return {
     kind: "event",

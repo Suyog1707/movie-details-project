@@ -6,6 +6,15 @@ describe("parsePlayerMessage", () => {
     const text = JSON.stringify({ type: "PLAYER_EVENT", event: "timeupdate", currentTime: 184.2, duration: 5400 });
     expect(parsePlayerMessage(text)).toEqual({ kind: "event", event: "timeupdate", currentTime: 184.2, duration: 5400 });
   });
+  test.each(["timestamp", "currentTime"])("reads what the player really sends, with the position as %s", (name) => {
+    const data = { event: "pause", [name]: 12.5, duration: 600, type: "movie", id: "10378" };
+    expect(parsePlayerMessage(JSON.stringify({ type: "PLAYER_EVENT", data }))).toEqual({
+      kind: "event",
+      event: "pause",
+      currentTime: 12.5,
+      duration: 600,
+    });
+  });
   test("a missing duration becomes 0", () => {
     const text = '{"type":"PLAYER_EVENT","event":"play","currentTime":1,"duration":null}';
     expect(parsePlayerMessage(text)).toMatchObject({ duration: 0 });

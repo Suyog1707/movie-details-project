@@ -34,7 +34,7 @@ export function TitleActions({
             <PiPlayFill aria-hidden className="text-lg" /> Play
           </ButtonLink>
         )}
-        {limits && (
+        {(type === "movie" || season !== undefined) && (
           <StartParty
             media={type === "movie" ? { type, id } : { type, id, season: season ?? 1, episode: 1 }}
             title={title}
