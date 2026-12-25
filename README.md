@@ -1,7 +1,7 @@
 # CineVerse
 
-A college project: browse movies and shows with TMDB data, play the ones your own
-video server has, and watch them together with friends.
+A college project: browse movies and shows with TMDB data, play them in your own video
+player, and watch together with friends.
 
 ## How it fits together
 
@@ -51,7 +51,8 @@ npm run realtime      # the party server
 npm run mock:player   # the test player, until your own is ready
 ```
 
-To make titles playable, put your username in `ADMIN_USERNAMES`, log in, and open
+Every title has a Play button, and the player decides what it can show. To list titles under
+**Ready to play** and to allow watch parties for them, put your username in `ADMIN_USERNAMES`, log in, and open
 **Manage titles** in the account menu. Add one title per line:
 
 ```

@@ -6,7 +6,7 @@ export const titleHref = (type: MediaType, id: number) => `/${type}/${id}`;
 
 /** Shows open at the first episode unless another one is given. */
 export const watchHref = (type: MediaType, id: number, season = 1, episode = 1) =>
-  type === "movie" ? `/movie/${id}` : `/tv/${id}/${season}/${episode}`;
+  type === "movie" ? `/watch/movie/${id}` : `/watch/tv/${id}/${season}/${episode}`;
 
 export const typeLabel = (type: MediaType) => (type === "movie" ? "Movie" : "Show");
 

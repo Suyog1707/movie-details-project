@@ -6,7 +6,7 @@ import { useHistory } from "./use-history";
 
 export function ContinueRow() {
   const { entries } = useHistory();
-  const open = entries?.filter((entry) => !entry.finished && entry.card.available);
+  const open = entries?.filter((entry) => !entry.finished);
   if (!open?.length) return null;
   return (
     <MediaRow title="Continue watching" href="/history">

@@ -94,7 +94,7 @@ export async function TitlePage({ type, id }: { type: MediaType; id: string }) {
         </div>
       </header>
 
-      {type === "tv" && title.seasons.length > 0 && <EpisodeList showId={title.id} seasons={title.seasons} limits={limits} />}
+      {type === "tv" && title.seasons.length > 0 && <EpisodeList showId={title.id} seasons={title.seasons} startSeason={limits?.[0]?.season} />}
 
       {title.cast.length > 0 && <PeopleRow heading="Cast" people={title.cast} />}
       {title.trailerKey && <Trailer videoKey={title.trailerKey} title={title.title} />}

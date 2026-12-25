@@ -14,7 +14,7 @@ export function TitleActions({
   id,
   title,
   limits,
-  firstSeason = 1,
+  firstSeason,
 }: {
   type: MediaType;
   id: number;
@@ -23,25 +23,26 @@ export function TitleActions({
   firstSeason?: number;
 }) {
   const [error, setError] = useState("");
+  const season = limits?.[0]?.season ?? firstSeason;
 
   return (
     <div className="mt-6">
       <div className="flex flex-wrap gap-3">
-        {limits && (
-          <ButtonLink href={watchHref(type, id, limits[0]?.season ?? firstSeason)} prefetch={false} aria-label={`Play ${title}`}>
+        {/* A show that TMDB lists no seasons for has nothing to play yet. */}
+        {(type === "movie" || season !== undefined) && (
+          <ButtonLink href={watchHref(type, id, season)} prefetch={false} aria-label={`Play ${title}`}>
             <PiPlayFill aria-hidden className="text-lg" /> Play
           </ButtonLink>
         )}
         {limits && (
           <StartParty
-            media={type === "movie" ? { type, id } : { type, id, season: limits[0]?.season ?? firstSeason, episode: 1 }}
+            media={type === "movie" ? { type, id } : { type, id, season: season ?? 1, episode: 1 }}
             title={title}
           />
         )}
         <SavedButton list="watchlist" type={type} id={id} onError={setError} />
         <SavedButton list="favorites" type={type} id={id} onError={setError} />
       </div>
-      {!limits && <p className="mt-3 text-sm text-ink-mute">Our server doesn&apos;t have this title yet.</p>}
       <p role="alert" className="mt-3 text-sm text-brand-soft empty:hidden">
         {error}
       </p>

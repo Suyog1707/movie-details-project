@@ -7,7 +7,7 @@ import type { MediaType } from "@/shared/types";
 
 export type Playable = NonNullable<Awaited<ReturnType<typeof loadPlayable>>>;
 
-/** Loads a title for playback. `available` is false when the video server does not have it. */
+/** Loads a title for playback. `inLibrary` is true when an admin listed it, which watch parties need. */
 export async function loadPlayable(type: MediaType, rawId: string, rawSeason?: string, rawEpisode?: string) {
   const id = parseId(rawId);
   const season = rawSeason === undefined ? undefined : parseId(rawSeason);
@@ -24,7 +24,6 @@ export async function loadPlayable(type: MediaType, rawId: string, rawSeason?: s
     media: { type, id, season, episode },
     title: title.title,
     seasons: title.seasons,
-    limits: limits ?? [],
-    available: limits !== null && (!season || !episode || isEpisodeAvailable(limits, season, episode)),
+    inLibrary: limits !== null && (!season || !episode || isEpisodeAvailable(limits, season, episode)),
   };
 }

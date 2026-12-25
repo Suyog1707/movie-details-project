@@ -1,13 +1,12 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { z } from "zod";
-import { isEpisodeAvailable } from "@/shared/availability";
 import type { progressSchema } from "@/shared/schemas";
 import type { MediaType, WatchEntry } from "@/shared/types";
 import { ApiError } from "../api-error";
 import { db } from "../db";
 import { watchProgress } from "../schema";
 import { getTitle } from "../tmdb/title";
-import { cardToSnapshot, getAvailability, markAvailable, snapshotToCard } from "./library";
+import { cardToSnapshot, markAvailable, snapshotToCard } from "./library";
 
 /** Past this share of the running time, only credits are left. */
 const FINISHED_AT = 0.95;
@@ -48,10 +47,6 @@ export async function saveProgress(
   const { season, episode, position, duration } = input;
   if ((mediaType === "tv") !== (season !== undefined && episode !== undefined)) {
     throw new ApiError(400, "Shows need a season and an episode, and movies must not have them.");
-  }
-  const limits = await getAvailability(mediaType, mediaId);
-  if (!limits || (season && episode && !isEpisodeAvailable(limits, season, episode))) {
-    throw new ApiError(404, "Our server doesn't have this title.");
   }
   const values = {
     season: season ?? null,

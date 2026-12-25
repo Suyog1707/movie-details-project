@@ -13,13 +13,12 @@ test("a visitor can browse, filter, load more and search without an account", as
   await expect.poll(() => cards.count()).toBeGreaterThan(before);
   await openTitle(page, "Northern Cartographer", "Show");
   await expect(page.getByRole("heading", { name: "1. Harbour at dusk" })).toBeVisible();
-  await expect(page.getByText("Our server doesn't have this title yet.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Play Northern Cartographer" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Play Northern Cartographer" })).toBeVisible();
   await page.getByRole("button", { name: "Play trailer" }).click();
   await expect(page.locator('iframe[title="Northern Cartographer trailer"]')).toBeVisible();
 });
 
-test("an admin adds titles, and only those get a Play button", async ({ page }) => {
+test("an admin adds titles, and every episode can be played", async ({ page }) => {
   await signIn(page, "demo_admin", "Asha Admin");
   await addTitles(page, "movie 1001\ntv 2001 1, 2:2\nmovie 999999\nnonsense");
   await expect(page.getByText("2 titles added.")).toBeVisible();
@@ -33,7 +32,7 @@ test("an admin adds titles, and only those get a Play button", async ({ page }) 
   await page.getByLabel("Season").selectOption("2");
   const episodes = page.getByRole("listitem").filter({ hasText: "at dusk" });
   await expect(episodes).toHaveCount(4);
-  await expect(episodes.getByRole("link")).toHaveCount(2);
+  await expect(episodes.getByRole("link")).toHaveCount(4);
 });
 
 test("a normal user cannot open the admin tools", async ({ page }) => {

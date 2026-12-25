@@ -27,7 +27,7 @@ export function WatchView(playable: Playable) {
   );
 }
 
-function Watch({ media, title, seasons, limits }: Playable) {
+function Watch({ media, title, seasons, inLibrary }: Playable) {
   const { type, id, season, episode } = media;
   const router = useRouter();
   const save = useSaveProgress(media);
@@ -35,8 +35,9 @@ function Watch({ media, title, seasons, limits }: Playable) {
   const [ended, setEnded] = useState(false);
   const label = episodeLabel(season, episode);
   const next = useMemo(
-    () => (season && episode ? nextEpisode(seasons, limits, { season, episode }) : null),
-    [seasons, limits, season, episode],
+    // No limits: every episode can be played.
+    () => (season && episode ? nextEpisode(seasons, [], { season, episode }) : null),
+    [seasons, season, episode],
   );
   const nextHref = next && watchHref("tv", id, next.season, next.episode);
 
@@ -82,7 +83,7 @@ function Watch({ media, title, seasons, limits }: Playable) {
           <ButtonLink href={titleHref(type, id)} variant="quiet">
             <PiArrowLeftBold aria-hidden /> Details
           </ButtonLink>
-          <StartParty media={media} title={title} />
+          {inLibrary && <StartParty media={media} title={title} />}
           {nextHref && (
             <ButtonLink href={nextHref} prefetch={false} variant="secondary">
               <PiSkipForwardFill aria-hidden /> Next episode
@@ -98,7 +99,7 @@ function Watch({ media, title, seasons, limits }: Playable) {
       )}
       {type === "tv" && (
         <div className="mt-12">
-          <EpisodeList showId={id} seasons={seasons} limits={limits} startSeason={season} />
+          <EpisodeList showId={id} seasons={seasons} startSeason={season} />
         </div>
       )}
     </div>

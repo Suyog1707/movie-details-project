@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { PiPlayFill } from "react-icons/pi";
 import { episodeLabel } from "@/shared/episodes";
-import { titleHref, watchHref } from "@/shared/media";
+import { watchHref } from "@/shared/media";
 import type { WatchEntry } from "@/shared/types";
 
 export function ProgressCard({ entry }: { entry: WatchEntry }) {
@@ -11,7 +11,7 @@ export function ProgressCard({ entry }: { entry: WatchEntry }) {
   const image = card.backdrop ?? card.poster;
   return (
     <Link
-      href={card.available ? watchHref(card.type, card.id, season, episode) : titleHref(card.type, card.id)}
+      href={watchHref(card.type, card.id, season, episode)}
       prefetch={false}
       className="group block rounded-card"
     >
@@ -19,11 +19,9 @@ export function ProgressCard({ entry }: { entry: WatchEntry }) {
         {image && (
           <Image src={image} alt="" fill sizes="320px" className="object-cover transition duration-300 group-hover:scale-[1.04]" />
         )}
-        {card.available && (
-          <span className="absolute inset-0 grid place-items-center bg-canvas/25 text-4xl transition-colors group-hover:bg-canvas/10">
-            <PiPlayFill aria-hidden />
-          </span>
-        )}
+        <span className="absolute inset-0 grid place-items-center bg-canvas/25 text-4xl transition-colors group-hover:bg-canvas/10">
+          <PiPlayFill aria-hidden />
+        </span>
         <div className="absolute inset-x-0 bottom-0 h-1 bg-ink/25">
           <div className="h-full bg-brand" style={{ width: `${finished ? 100 : (position / Math.max(duration, 1)) * 100}%` }} />
         </div>
